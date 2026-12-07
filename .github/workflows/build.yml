@@ -18,11 +18,13 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
-      - name: Install Gradle & generate wrapper if missing
+      - name: Generate Gradle 8.7 wrapper if missing
         run: |
           if [ ! -f "./gradlew" ]; then
-            sudo apt-get update -y && sudo apt-get install -y gradle
-            gradle wrapper --gradle-version 8.7 --distribution-type bin
+            curl -sL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o gradle-8.7-bin.zip
+            unzip -q gradle-8.7-bin.zip
+            ./gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
+            rm -rf gradle-8.7 gradle-8.7-bin.zip
           fi
           chmod +x gradlew
 
