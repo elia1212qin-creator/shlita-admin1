@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>מרכז בקרה משפחתי - SHLITA</title>
+  <title>מרכז בקרה משפחתי מתקדם - SHLITA</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg: #050811;
-      --glass: rgba(15, 23, 42, 0.72);
-      --glass-strong: rgba(20, 30, 54, 0.88);
+      --bg: #040711;
+      --glass: rgba(15, 23, 42, 0.68);
+      --glass-strong: rgba(20, 31, 56, 0.88);
       --border: rgba(148, 163, 184, 0.16);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -18,43 +18,45 @@
       --amber: #f59e0b;
       --purple: #8b5cf6;
       --danger: #ef4444;
+      --ok: #22c55e;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 85% 10%, rgba(59, 130, 246, 0.22), transparent 40%),
-        radial-gradient(circle at 15% 85%, rgba(139, 92, 246, 0.16), transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(59, 130, 246, 0.24), transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(139, 92, 246, 0.18), transparent 45%),
         var(--bg);
       color: var(--text);
       padding: 18px;
       min-height: 100vh;
     }
     .container {
-      max-width: 1060px;
+      max-width: 1100px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
     }
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      border-radius: 24px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
     }
     .topbar {
-      padding: 16px 22px;
+      padding: 18px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
     }
-    .topbar h1 { margin: 0; font-size: 20px; }
+    .topbar h1 { margin: 0; font-size: 21px; letter-spacing: -0.2px; }
     .sub-line { font-size: 13px; color: #93c5fd; margin-top: 4px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .pill {
       padding: 7px 14px;
       border-radius: 999px;
@@ -69,27 +71,32 @@
     .sos-banner {
       display: none;
       padding: 18px 22px;
-      background: rgba(127, 29, 29, 0.88);
-      border: 1px solid rgba(248, 113, 113, 0.65);
+      background: rgba(127, 29, 29, 0.9);
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      animation: pulse 1.4s infinite;
     }
     .sos-banner.active { display: block; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 26px 4px rgba(239, 68, 68, 0.3); }
+    }
     .sos-title { font-size: 20px; font-weight: 800; color: #fecaca; margin-bottom: 6px; }
 
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px;
     }
-    .kpi { padding: 15px 16px; }
+    .kpi { padding: 16px; }
     .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     .kpi-val { font-size: 17px; font-weight: 700; }
 
     .grid-2 {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
+      grid-template-columns: 1.22fr 1fr;
       gap: 16px;
     }
-    @media (max-width: 820px) {
+    @media (max-width: 840px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
 
@@ -97,7 +104,7 @@
     .card h2 { margin: 0 0 14px; font-size: 17px; }
 
     #map {
-      height: 310px;
+      height: 300px;
       width: 100%;
       border-radius: 16px;
       overflow: hidden;
@@ -105,10 +112,10 @@
     }
 
     .screen-stage {
-      background: #04070e;
+      background: #03060c;
       border: 1px solid var(--border);
       border-radius: 16px;
-      min-height: 290px;
+      min-height: 270px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -116,7 +123,7 @@
       padding: 10px;
     }
     .screen-stage img {
-      max-height: 360px;
+      max-height: 340px;
       max-width: 100%;
       border-radius: 12px;
       display: none;
@@ -142,7 +149,9 @@
       justify-content: center;
       gap: 6px;
       color: #fff;
+      transition: transform 0.12s ease, opacity 0.12s ease;
     }
+    button:active, a.btn:active { transform: scale(0.98); }
     .btn-blue { background: var(--blue); flex: 1; }
     .btn-teal { background: var(--teal); flex: 1; }
     .btn-purple { background: var(--purple); }
@@ -201,7 +210,7 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       margin-top: 10px;
-      background: rgba(9, 13, 22, 0.7);
+      background: rgba(9, 13, 22, 0.75);
       padding: 5px;
       border-radius: 14px;
       border: 1px solid var(--border);
@@ -210,25 +219,25 @@
     .seg button.active { background: var(--blue); color: #fff; }
 
     input[type="range"] { width: 100%; accent-color: var(--blue); margin-top: 8px; }
-    input[type="text"], select {
+    input[type="text"], input[type="number"], select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 11px;
       border: 1px solid var(--border);
-      background: rgba(9, 13, 22, 0.8);
+      background: rgba(9, 13, 22, 0.85);
       color: #fff;
       font-size: 13.5px;
       margin-top: 8px;
     }
 
     .list {
-      max-height: 230px;
+      max-height: 165px;
       overflow-y: auto;
       display: grid;
       gap: 8px;
     }
     .list-item {
-      background: rgba(9, 13, 22, 0.65);
+      background: rgba(9, 13, 22, 0.68);
       border: 1px solid rgba(148, 163, 184, 0.12);
       border-radius: 13px;
       padding: 10px 12px;
@@ -245,10 +254,13 @@
   <div class="container">
     <div class="topbar glass">
       <div>
-        <h1>לוח בקרה משפחתי - SHLITA</h1>
+        <h1>מרכז בקרה משפחתי — SHLITA</h1>
         <div id="addressLine" class="sub-line">מאתר מיקום ופרטי מכשיר...</div>
       </div>
-      <span id="connPill" class="pill">ממתין לנתונים</span>
+      <div class="top-actions">
+        <button id="enableNotifBtn" class="btn btn-teal" style="flex:0;">הפעל התראות דפדפן</button>
+        <span id="connPill" class="pill">ממתין לנתונים</span>
+      </div>
     </div>
 
     <div id="sosBanner" class="sos-banner glass">
@@ -269,8 +281,8 @@
         <div id="netAccVal" class="kpi-val">-</div>
       </div>
       <div class="kpi glass">
-        <div class="kpi-label">שיתוף מסך ונגישות</div>
-        <div id="shareSpecVal" class="kpi-val">-</div>
+        <div class="kpi-label">אזור בית ומרחק</div>
+        <div id="homeStatusVal" class="kpi-val">-</div>
       </div>
       <div class="kpi glass">
         <div class="kpi-label">מכשיר ועדכון אחרון</div>
@@ -302,7 +314,7 @@
       </div>
 
       <div class="card glass">
-        <h2>שליטה ופקודות מרחוק</h2>
+        <h2>שליטה, שמע ומעקב יציאה מהבית</h2>
 
         <div class="control-box">
           <div class="control-top">
@@ -350,7 +362,25 @@
         </div>
 
         <div class="control-box">
-          <div class="control-title">הקראת הודעה קולית ותדירות שידור</div>
+          <div class="control-top">
+            <div>
+              <div class="control-title">מעקב יציאה מהבית</div>
+              <div id="geofenceSummary" class="control-sub">לא מוגדר בית</div>
+            </div>
+            <label class="switch">
+              <input id="watchExitToggle" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <input id="radiusInput" type="number" min="20" max="5000" value="150" placeholder="רדיוס במטרים (למשל 150)" />
+          <div class="btn-row">
+            <button id="setHomeFromCurrentBtn" class="btn btn-blue">קבע «בית» מהמיקום הנוכחי</button>
+            <button id="requestExitCheckBtn" class="btn btn-purple">בקש בדיקת יציאה</button>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <div class="control-title">הקראה קולית ותדירות שידור</div>
           <input id="ttsInput" type="text" placeholder="הקלד הודעה להקראה בקול..." />
           <div class="btn-row">
             <button id="speakBtn" class="btn btn-teal">הקרא בקול</button>
@@ -383,8 +413,8 @@
 
       <div class="card glass">
         <h2>אפליקציות אחרונות ויומן פעולות</h2>
-        <div id="appsList" class="list" style="max-height:145px; margin-bottom:12px;"></div>
-        <div id="logsList" class="list" style="max-height:145px;"></div>
+        <div id="appsList" class="list" style="margin-bottom:12px;"></div>
+        <div id="logsList" class="list"></div>
       </div>
     </div>
   </div>
@@ -392,7 +422,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCTGnJyvipf3RpxGgkb8hf7t3ivm4yhd9s",
@@ -404,12 +434,51 @@
     const db = getDatabase(app);
     const devPath = "devices/grandparents";
 
-    const map = L.map("map").setView([31.7683, 35.2137], 13);
+    let latestLat = 31.7683;
+    let latestLng = 35.2137;
+    let prevSosState = null;
+    let lastNotifiedCancelTs = 0;
+    let lastNotifiedLowBatTs = 0;
+    let lastNotifiedLeftHomeTs = 0;
+
+    const updateNotifBtnText = () => {
+      const btn = document.getElementById("enableNotifBtn");
+      if (!("Notification" in window)) {
+        btn.textContent = "דפדפן ללא התראות";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btn.textContent = "התראות דפדפן פעילות";
+      } else if (Notification.permission === "denied") {
+        btn.textContent = "התראות חסומות בדפדפן";
+      } else {
+        btn.textContent = "הפעל התראות דפדפן";
+      }
+    };
+
+    document.getElementById("enableNotifBtn").addEventListener("click", async () => {
+      if (!("Notification" in window)) return;
+      await Notification.requestPermission();
+      updateNotifBtnText();
+    });
+    updateNotifBtnText();
+
+    const notifyBrowser = (title, body) => {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "granted") {
+        try {
+          new Notification(title, { body, dir: "rtl", lang: "he" });
+        } catch (_e) {}
+      }
+    };
+
+    const map = L.map("map").setView([latestLat, latestLng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap"
     }).addTo(map);
 
     let marker = null;
+    let homeCircle = null;
     let routeLine = null;
     let hasCentered = false;
 
@@ -430,6 +499,11 @@
 
       const lat = Number(d.lat || 0);
       const lng = Number(d.lng || 0);
+      if (lat !== 0 || lng !== 0) {
+        latestLat = lat;
+        latestLng = lng;
+      }
+
       const acc = d.accuracy ? `${Math.round(d.accuracy)}m` : "-";
       const bat = d.battery != null && d.battery >= 0 ? `${d.battery}%` : "-";
       const chg = d.charging ? " · נטען" : "";
@@ -438,9 +512,26 @@
 
       document.getElementById("batteryVal").textContent = `${bat}${chg}${temp}`;
       document.getElementById("netAccVal").textContent = `${net} · ${acc}`;
-      document.getElementById("shareSpecVal").textContent =
-        `${d.screenShareActive ? "שיתוף פעיל" : "שיתוף כבוי"} · ${d.accessibilityEnabled ? "נגישות פעילה" : "נגישות כבויה"}`;
       document.getElementById("lastSeenVal").textContent = `${d.deviceModel || "Android"} · ${fmtTime(d.lastSeen)}`;
+
+      const sz = d.safeZone || {};
+      const distM = typeof d.distanceFromHomeM === "number" && d.distanceFromHomeM >= 0 ? `${d.distanceFromHomeM}m` : "-";
+      document.getElementById("homeStatusVal").textContent =
+        sz.lat && sz.lng ? `${d.outsideHome ? "מחוץ לבית" : "בבית/קרוב"} · ${distM}` : "לא מוגדר";
+      document.getElementById("geofenceSummary").textContent =
+        sz.lat && sz.lng ? `רדיוס ${sz.radiusMeters || 150}m · ${sz.watchExit ? "מעקב פעיל" : "מעקב מושהה"}` : "לא מוגדר בית";
+      document.getElementById("watchExitToggle").checked = Boolean(sz.watchExit);
+      if (sz.radiusMeters) document.getElementById("radiusInput").value = sz.radiusMeters;
+
+      if (sz.lat && sz.lng && sz.radiusMeters) {
+        if (homeCircle) map.removeLayer(homeCircle);
+        homeCircle = L.circle([Number(sz.lat), Number(sz.lng)], {
+          radius: Number(sz.radiusMeters),
+          color: "#22c55e",
+          fillColor: "#22c55e",
+          fillOpacity: 0.12
+        }).addTo(map);
+      }
 
       const torchOn = Boolean(d.flashlightOn);
       document.getElementById("torchToggle").checked = torchOn;
@@ -479,13 +570,35 @@
         pill.className = "pill stale";
       }
 
+      const isSos = d.sos === true;
+      if (prevSosState === true && !isSos && d.sosCancelledAt && d.sosCancelledAt > lastNotifiedCancelTs) {
+        lastNotifiedCancelTs = d.sosCancelledAt;
+        notifyBrowser("התראת SOS בוטלה", "התראת החירום בוטלה מהמכשיר");
+      }
+      if (prevSosState !== true && isSos) {
+        notifyBrowser("קריאת SOS פעילה!", d.address || coordText);
+      }
+      prevSosState = isSos;
+
       const sosBanner = document.getElementById("sosBanner");
-      if (d.sos === true) {
+      if (isSos) {
         sosBanner.classList.add("active");
         document.getElementById("sosDetails").textContent =
           `נלחץ ב: ${fmtTime(d.sosTime)} | ${d.address || coordText}`;
       } else {
         sosBanner.classList.remove("active");
+      }
+
+      const lowBat = d.alerts && d.alerts.lowBattery;
+      if (lowBat && lowBat.ts && lowBat.ts > lastNotifiedLowBatTs && Date.now() - lowBat.ts < 120000) {
+        lastNotifiedLowBatTs = lowBat.ts;
+        notifyBrowser("סוללה נמוכה במכשיר", `נותרו ${lowBat.battery}% סוללה`);
+      }
+
+      const leftHome = d.alerts && d.alerts.leftHome;
+      if (leftHome && leftHome.ts && leftHome.ts > lastNotifiedLeftHomeTs && Date.now() - leftHome.ts < 120000) {
+        lastNotifiedLeftHomeTs = leftHome.ts;
+        notifyBrowser("יציאה מאזור הבית", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
       }
 
       const imgEl = document.getElementById("screenImg");
@@ -543,6 +656,31 @@
     });
 
     const sendCmd = (subPath, val) => set(ref(db, `${devPath}/commands/${subPath}`), val);
+
+    document.getElementById("setHomeFromCurrentBtn").addEventListener("click", () => {
+      const radiusMeters = Math.max(20, Number(document.getElementById("radiusInput").value) || 150);
+      update(ref(db, `${devPath}/safeZone`), {
+        lat: latestLat,
+        lng: latestLng,
+        radiusMeters,
+        watchExit: document.getElementById("watchExitToggle").checked
+      });
+    });
+
+    document.getElementById("watchExitToggle").addEventListener("change", (e) => {
+      const radiusMeters = Math.max(20, Number(document.getElementById("radiusInput").value) || 150);
+      update(ref(db, `${devPath}/safeZone`), {
+        lat: latestLat,
+        lng: latestLng,
+        radiusMeters,
+        watchExit: e.target.checked
+      });
+    });
+
+    document.getElementById("requestExitCheckBtn").addEventListener("click", () => {
+      sendCmd("refreshNow", true);
+      notifyBrowser("בקשת בדיקת יציאה נשלחה", "מתבצע רענון מיקום ובדיקת אזור בית...");
+    });
 
     document.getElementById("captureFrameBtn").addEventListener("click", () => sendCmd("captureFrame", true));
     document.getElementById("stopShareBtn").addEventListener("click", () => sendCmd("stopScreenShare", true));
