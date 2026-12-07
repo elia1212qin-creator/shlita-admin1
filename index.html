@@ -18,7 +18,6 @@
       --amber: #f59e0b;
       --purple: #8b5cf6;
       --danger: #ef4444;
-      --ok: #22c55e;
     }
     * { box-sizing: border-box; }
     body {
@@ -33,7 +32,7 @@
       min-height: 100vh;
     }
     .container {
-      max-width: 1040px;
+      max-width: 1060px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -72,13 +71,8 @@
       padding: 18px 22px;
       background: rgba(127, 29, 29, 0.88);
       border: 1px solid rgba(248, 113, 113, 0.65);
-      animation: pulse 1.4s infinite;
     }
     .sos-banner.active { display: block; }
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
-      50% { box-shadow: 0 0 26px 4px rgba(239, 68, 68, 0.3); }
-    }
     .sos-title { font-size: 20px; font-weight: 800; color: #fecaca; margin-bottom: 6px; }
 
     .kpis {
@@ -103,24 +97,43 @@
     .card h2 { margin: 0 0 14px; font-size: 17px; }
 
     #map {
-      height: 330px;
+      height: 310px;
       width: 100%;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
     }
 
+    .screen-stage {
+      background: #04070e;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      min-height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 10px;
+    }
+    .screen-stage img {
+      max-height: 360px;
+      max-width: 100%;
+      border-radius: 12px;
+      display: none;
+    }
+    .screen-placeholder { color: var(--muted); font-size: 13.5px; text-align: center; }
+
     .btn-row {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       margin-top: 10px;
     }
     button, a.btn {
       border: none;
       border-radius: 13px;
-      padding: 10px 14px;
-      font-size: 13.5px;
+      padding: 10px 13px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
@@ -129,9 +142,7 @@
       justify-content: center;
       gap: 6px;
       color: #fff;
-      transition: transform 0.12s ease, opacity 0.12s ease;
     }
-    button:active, a.btn:active { transform: scale(0.98); }
     .btn-blue { background: var(--blue); flex: 1; }
     .btn-teal { background: var(--teal); flex: 1; }
     .btn-purple { background: var(--purple); }
@@ -155,7 +166,6 @@
     .control-title { font-size: 14px; font-weight: 700; }
     .control-sub { font-size: 12px; color: var(--muted); }
 
-    /* Toggle Switch */
     .switch {
       position: relative;
       display: inline-block;
@@ -186,7 +196,6 @@
     input:checked + .slider { background-color: var(--amber); }
     input:checked + .slider:before { transform: translateX(24px); }
 
-    /* Segmented Control */
     .seg {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -197,17 +206,8 @@
       border-radius: 14px;
       border: 1px solid var(--border);
     }
-    .seg button {
-      background: transparent;
-      color: var(--muted);
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 13px;
-    }
-    .seg button.active {
-      background: var(--blue);
-      color: #fff;
-    }
+    .seg button { background: transparent; color: var(--muted); padding: 8px 10px; border-radius: 10px; }
+    .seg button.active { background: var(--blue); color: #fff; }
 
     input[type="range"] { width: 100%; accent-color: var(--blue); margin-top: 8px; }
     input[type="text"], select {
@@ -245,7 +245,7 @@
   <div class="container">
     <div class="topbar glass">
       <div>
-        <h1>לוח בקרה מתקדם — סבא וסבתא</h1>
+        <h1>לוח בקרה משפחתי - SHLITA</h1>
         <div id="addressLine" class="sub-line">מאתר מיקום ופרטי מכשיר...</div>
       </div>
       <span id="connPill" class="pill">ממתין לנתונים</span>
@@ -269,8 +269,8 @@
         <div id="netAccVal" class="kpi-val">-</div>
       </div>
       <div class="kpi glass">
-        <div class="kpi-label">מצב שמע, מסך ואחסון</div>
-        <div id="deviceSpecVal" class="kpi-val">-</div>
+        <div class="kpi-label">שיתוף מסך ונגישות</div>
+        <div id="shareSpecVal" class="kpi-val">-</div>
       </div>
       <div class="kpi glass">
         <div class="kpi-label">מכשיר ועדכון אחרון</div>
@@ -280,13 +280,24 @@
 
     <div class="grid-2">
       <div class="card glass">
-        <h2>מפה חיה וניווט</h2>
-        <div id="map"></div>
+        <h2>שיתוף מסך ושליטה בסיסית</h2>
+        <div class="screen-stage">
+          <img id="screenImg" alt="תצוגת מסך מכשיר" />
+          <div id="screenPlaceholder" class="screen-placeholder">
+            לחץ «בקש פריים מסך» (לאחר הפעלת שיתוף מסך חי במכשיר)
+          </div>
+        </div>
+        <div id="frameMeta" class="sub-line" style="margin-top:8px;">-</div>
         <div class="btn-row">
-          <button id="refreshBtn" class="btn btn-blue">עדכן עכשיו</button>
-          <button id="ringBtn" class="btn btn-purple">צלצל לאיתור</button>
-          <a id="gmapsBtn" class="btn btn-teal" href="#" target="_blank">Google Maps</a>
-          <a id="wazeBtn" class="btn btn-slate" href="#" target="_blank">Waze</a>
+          <button id="captureFrameBtn" class="btn btn-purple">בקש פריים מסך</button>
+          <button id="stopShareBtn" class="btn btn-red">עצור שיתוף מסך</button>
+        </div>
+        <div class="btn-row">
+          <button id="actBack" class="btn btn-slate">חזור</button>
+          <button id="actHome" class="btn btn-slate">בית</button>
+          <button id="actRecents" class="btn btn-slate">אחרונות</button>
+          <button id="actScrollDown" class="btn btn-slate">גלול מטה</button>
+          <button id="actScrollUp" class="btn btn-slate">גלול מעלה</button>
         </div>
       </div>
 
@@ -328,7 +339,7 @@
             <button id="sendMediaVolBtn" class="btn btn-slate" style="flex:1;">החל מדיה</button>
           </div>
 
-          <div class="control-top" style="margin-top:12px;">
+          <div class="control-top" style="margin-top:10px;">
             <span class="control-title">עוצמת צלצול</span>
             <span id="ringVolLabel" class="control-sub">70%</span>
           </div>
@@ -343,6 +354,7 @@
           <input id="ttsInput" type="text" placeholder="הקלד הודעה להקראה בקול..." />
           <div class="btn-row">
             <button id="speakBtn" class="btn btn-teal">הקרא בקול</button>
+            <button id="ringBtn" class="btn btn-purple">צלצל לאיתור</button>
           </div>
 
           <select id="intervalSelect">
@@ -360,12 +372,19 @@
 
     <div class="grid-2">
       <div class="card glass">
-        <h2>אפליקציות אחרונות / פעילות (30 דק׳)</h2>
-        <div id="appsList" class="list"></div>
+        <h2>מפה חיה וניווט</h2>
+        <div id="map"></div>
+        <div class="btn-row">
+          <button id="refreshBtn" class="btn btn-blue">עדכן עכשיו</button>
+          <a id="gmapsBtn" class="btn btn-teal" href="#" target="_blank">Google Maps</a>
+          <a id="wazeBtn" class="btn btn-slate" href="#" target="_blank">Waze</a>
+        </div>
       </div>
+
       <div class="card glass">
-        <h2>יומן אירועים והיסטוריית מיקום</h2>
-        <div id="logsList" class="list"></div>
+        <h2>אפליקציות אחרונות ויומן פעולות</h2>
+        <div id="appsList" class="list" style="max-height:145px; margin-bottom:12px;"></div>
+        <div id="logsList" class="list" style="max-height:145px;"></div>
       </div>
     </div>
   </div>
@@ -416,12 +435,11 @@
       const chg = d.charging ? " · נטען" : "";
       const temp = d.batteryTempC ? ` · ${d.batteryTempC}°C` : "";
       const net = d.network || "-";
-      const screenTxt = d.screenOn === false ? "מסך כבוי" : "מסך דולק";
-      const storageTxt = d.freeStorageMb ? `${Math.round((d.freeStorageMb / 1024) * 10) / 10}GB` : "-";
 
       document.getElementById("batteryVal").textContent = `${bat}${chg}${temp}`;
       document.getElementById("netAccVal").textContent = `${net} · ${acc}`;
-      document.getElementById("deviceSpecVal").textContent = `${screenTxt} · ${storageTxt}`;
+      document.getElementById("shareSpecVal").textContent =
+        `${d.screenShareActive ? "שיתוף פעיל" : "שיתוף כבוי"} · ${d.accessibilityEnabled ? "נגישות פעילה" : "נגישות כבויה"}`;
       document.getElementById("lastSeenVal").textContent = `${d.deviceModel || "Android"} · ${fmtTime(d.lastSeen)}`;
 
       const torchOn = Boolean(d.flashlightOn);
@@ -470,6 +488,20 @@
         sosBanner.classList.remove("active");
       }
 
+      const imgEl = document.getElementById("screenImg");
+      const phEl = document.getElementById("screenPlaceholder");
+      const metaEl = document.getElementById("frameMeta");
+      if (d.screenFrame && d.screenFrame.base64) {
+        imgEl.src = `data:image/jpeg;base64,${d.screenFrame.base64}`;
+        imgEl.style.display = "block";
+        phEl.style.display = "none";
+        metaEl.textContent = `פריים אחרון: ${fmtTime(d.screenFrame.ts)} (${d.screenFrame.width || ""}x${d.screenFrame.height || ""})`;
+      } else {
+        imgEl.style.display = "none";
+        phEl.style.display = "block";
+        metaEl.textContent = "אין פריים מסך שמור כרגע";
+      }
+
       if (lat !== 0 || lng !== 0) {
         if (!marker) {
           marker = L.marker([lat, lng]).addTo(map);
@@ -484,7 +516,7 @@
 
       const appsEl = document.getElementById("appsList");
       if (!d.usagePermissionGranted) {
-        appsEl.innerHTML = `<div class="list-item"><span>לא אושרה הרשאת «גישה לנתוני שימוש» באפליקציה בטלפון</span></div>`;
+        appsEl.innerHTML = `<div class="list-item"><span>לא אושרה הרשאת «גישה לנתוני שימוש» במכשיר</span></div>`;
       } else {
         const appsArr = Array.isArray(d.recentApps) ? d.recentApps : Object.values(d.recentApps || {});
         appsEl.innerHTML = appsArr.length
@@ -511,6 +543,15 @@
     });
 
     const sendCmd = (subPath, val) => set(ref(db, `${devPath}/commands/${subPath}`), val);
+
+    document.getElementById("captureFrameBtn").addEventListener("click", () => sendCmd("captureFrame", true));
+    document.getElementById("stopShareBtn").addEventListener("click", () => sendCmd("stopScreenShare", true));
+
+    document.getElementById("actBack").addEventListener("click", () => sendCmd("screenAction", "back"));
+    document.getElementById("actHome").addEventListener("click", () => sendCmd("screenAction", "home"));
+    document.getElementById("actRecents").addEventListener("click", () => sendCmd("screenAction", "recents"));
+    document.getElementById("actScrollDown").addEventListener("click", () => sendCmd("screenAction", "scroll_down"));
+    document.getElementById("actScrollUp").addEventListener("click", () => sendCmd("screenAction", "scroll_up"));
 
     document.getElementById("refreshBtn").addEventListener("click", () => sendCmd("refreshNow", true));
     document.getElementById("ringBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
