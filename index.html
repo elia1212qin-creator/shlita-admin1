@@ -33,7 +33,7 @@
       min-height: 100vh;
     }
     .container {
-      max-width: 1100px;
+      max-width: 1140px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -93,7 +93,7 @@
 
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 12px;
     }
     .kpi { padding: 16px; }
@@ -105,7 +105,7 @@
       grid-template-columns: 1.22fr 1fr;
       gap: 16px;
     }
-    @media (max-width: 840px) {
+    @media (max-width: 860px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
 
@@ -113,7 +113,7 @@
     .card h2 { margin: 0 0 14px; font-size: 17px; }
 
     #map {
-      height: 300px;
+      height: 320px;
       width: 100%;
       border-radius: 16px;
       overflow: hidden;
@@ -244,6 +244,7 @@
       overflow-y: auto;
       display: grid;
       gap: 8px;
+      margin-top: 8px;
     }
     .list-item {
       background: rgba(9, 13, 22, 0.68);
@@ -257,6 +258,7 @@
       gap: 10px;
     }
     .time-tag { color: var(--muted); font-size: 12px; white-space: nowrap; direction: ltr; }
+    .mini-del { background: rgba(239, 68, 68, 0.22); color: #fca5a5; padding: 5px 9px; border-radius: 9px; font-size: 11.5px; }
   </style>
 </head>
 <body>
@@ -277,6 +279,9 @@
       <div class="sos-title">קריאת מצוקה פעילה (SOS)!</div>
       <div id="sosDetails">-</div>
       <div class="btn-row">
+        <button id="sosRingBtn" class="btn btn-purple">צלצל לאיתור</button>
+        <button id="sosSnapBtn" class="btn btn-slate">בקש פריים מסך</button>
+        <a id="sosGmapsBtn" class="btn btn-teal" href="#" target="_blank">ניווט ב-Maps</a>
         <button id="clearSosBtn" class="btn btn-red">אפס התראת SOS</button>
       </div>
     </div>
@@ -296,7 +301,7 @@
         <div id="netAccVal" class="kpi-val">-</div>
       </div>
       <div class="kpi glass">
-        <div class="kpi-label">אזור בית ומרחק</div>
+        <div class="kpi-label">אזור בטוח ומרחק</div>
         <div id="homeStatusVal" class="kpi-val">-</div>
       </div>
       <div class="kpi glass">
@@ -317,6 +322,7 @@
         <div id="frameMeta" class="sub-line" style="margin-top:8px;">-</div>
         <div class="btn-row">
           <button id="captureFrameBtn" class="btn btn-purple">בקש פריים מסך</button>
+          <button id="qualityToggleBtn" class="btn btn-slate">איכות: מהיר</button>
           <button id="stopShareBtn" class="btn btn-red">עצור שיתוף מסך</button>
         </div>
         <div class="btn-row">
@@ -329,7 +335,7 @@
       </div>
 
       <div class="card glass">
-        <h2>שליטה, שמע ומעקב יציאה מהבית</h2>
+        <h2>שליטה, שמע ואזורים בטוחים</h2>
 
         <div class="control-box">
           <div class="control-top">
@@ -379,19 +385,21 @@
         <div class="control-box">
           <div class="control-top">
             <div>
-              <div class="control-title">מעקב יציאה מהבית</div>
-              <div id="geofenceSummary" class="control-sub">לא מוגדר בית</div>
+              <div class="control-title">מעקב יציאה מאזורים בטוחים</div>
+              <div id="geofenceSummary" class="control-sub">0 אזורים מוגדרים</div>
             </div>
             <label class="switch">
               <input id="watchExitToggle" type="checkbox" />
               <span class="slider"></span>
             </label>
           </div>
-          <input id="radiusInput" type="number" min="20" max="5000" value="150" placeholder="רדיוס במטרים (למשל 150)" />
+          <input id="zoneNameInput" type="text" placeholder="שם האזור (למשל: בית, מרפאה, קרובים)" />
+          <input id="radiusInput" type="number" min="20" max="5000" value="150" placeholder="רדיוס במטרים" />
           <div class="btn-row">
-            <button id="setHomeFromCurrentBtn" class="btn btn-blue">קבע «בית» מהמיקום הנוכחי</button>
+            <button id="addZoneBtn" class="btn btn-blue">הוסף אזור מהמיקום הנוכחי</button>
             <button id="requestExitCheckBtn" class="btn btn-purple">בקש בדיקת יציאה</button>
           </div>
+          <div id="zonesList" class="list"></div>
         </div>
 
         <div class="control-box">
@@ -417,7 +425,12 @@
 
     <div class="grid-2">
       <div class="card glass">
-        <h2>מפה חיה וניווט</h2>
+        <h2>מפה חיה, היסטוריה וניווט</h2>
+        <select id="historyRangeSelect" style="margin-top:0; margin-bottom:10px;">
+          <option value="3600000">מסלול: שעה אחרונה</option>
+          <option value="21600000" selected>מסלול: 6 שעות אחרונות</option>
+          <option value="86400000">מסלול: 24 שעות אחרונות</option>
+        </select>
         <div id="map"></div>
         <div class="btn-row">
           <button id="refreshBtn" class="btn btn-blue">עדכן עכשיו</button>
@@ -427,8 +440,17 @@
       </div>
 
       <div class="card glass">
-        <h2>אפליקציות אחרונות ויומן פעולות</h2>
+        <h2>אפליקציות, יומן וייצוא</h2>
         <div id="appsList" class="list" style="margin-bottom:12px;"></div>
+        <div class="btn-row" style="margin-top:0;">
+          <select id="logFilterSelect" style="margin-top:0; flex:1;">
+            <option value="all">כל היומן</option>
+            <option value="sos">SOS וחירום</option>
+            <option value="zone">אזורים בטוחים / סוללה</option>
+            <option value="ctrl">שליטה, שמע ופנס</option>
+          </select>
+          <button id="exportCsvBtn" class="btn btn-slate">ייצוא CSV</button>
+        </div>
         <div id="logsList" class="list"></div>
       </div>
     </div>
@@ -437,7 +459,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getDatabase, ref, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, onValue, set, update, remove, push } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCTGnJyvipf3RpxGgkb8hf7t3ivm4yhd9s",
@@ -451,8 +473,10 @@
 
     let latestLat = 31.7683;
     let latestLng = 35.2137;
+    let latestData = null;
     let isFirstSnapshot = true;
     let swReg = null;
+    let currentQuality = "fast";
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js")
@@ -548,7 +572,7 @@
     }).addTo(map);
 
     let marker = null;
-    let homeCircle = null;
+    let zoneCircles = [];
     let routeLine = null;
     let hasCentered = false;
 
@@ -563,9 +587,47 @@
         m === "SILENT" ? "שקט" : m === "VIBRATE" ? "רטט" : "צליל";
     };
 
+    const renderLogsAndHistory = (d) => {
+      if (!d) return;
+
+      const filterVal = document.getElementById("logFilterSelect").value;
+      const allLogs = d.logs ? Object.values(d.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+      const filteredLogs = allLogs.filter((item) => {
+        const t = String(item.text || "");
+        if (filterVal === "sos") return t.includes("SOS") || t.includes("חירום");
+        if (filterVal === "zone") return t.includes("אזור") || t.includes("סוללה");
+        if (filterVal === "ctrl") return t.includes("פנס") || t.includes("ווליום") || t.includes("שמע") || t.includes("הוקראה");
+        return true;
+      }).slice(0, 35);
+
+      document.getElementById("logsList").innerHTML = filteredLogs.length
+        ? filteredLogs.map((x) => `<div class="list-item"><span>${x.text || ""}</span><span class="time-tag">${fmtTime(x.ts)}</span></div>`).join("")
+        : `<div class="list-item"><span>אין אירועים תואמים</span></div>`;
+
+      const rangeMs = Number(document.getElementById("historyRangeSelect").value || 21600000);
+      const cutoff = Date.now() - rangeMs;
+      const histArr = d.history
+        ? Object.values(d.history)
+            .filter((h) => (h.ts || 0) >= cutoff)
+            .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+        : [];
+      const latLngs = histArr
+        .filter((h) => Number(h.lat) !== 0 || Number(h.lng) !== 0)
+        .map((h) => [Number(h.lat), Number(h.lng)]);
+
+      if (routeLine) {
+        map.removeLayer(routeLine);
+        routeLine = null;
+      }
+      if (latLngs.length > 1) {
+        routeLine = L.polyline(latLngs, { color: "#38bdf8", weight: 4, opacity: 0.85 }).addTo(map);
+      }
+    };
+
     onValue(ref(db, devPath), (snap) => {
       const d = snap.val();
       if (!d) return;
+      latestData = d;
 
       const lat = Number(d.lat || 0);
       const lng = Number(d.lng || 0);
@@ -573,6 +635,10 @@
         latestLat = lat;
         latestLng = lng;
       }
+
+      currentQuality = d.frameQuality === "sharp" ? "sharp" : "fast";
+      document.getElementById("qualityToggleBtn").textContent =
+        currentQuality === "sharp" ? "איכות: חד" : "איכות: מהיר";
 
       const acc = d.accuracy ? `${Math.round(d.accuracy)}m` : "-";
       const bat = d.battery != null && d.battery >= 0 ? `${d.battery}%` : "-";
@@ -585,23 +651,40 @@
       document.getElementById("lastSeenVal").textContent = `${d.deviceModel || "Android"} · ${fmtTime(d.lastSeen)}`;
 
       const sz = d.safeZone || {};
+      const zonesObj = sz.zones || {};
+      const zonesEntries = Object.entries(zonesObj);
       const distM = typeof d.distanceFromHomeM === "number" && d.distanceFromHomeM >= 0 ? `${d.distanceFromHomeM}m` : "-";
       document.getElementById("homeStatusVal").textContent =
-        sz.lat && sz.lng ? `${d.outsideHome ? "מחוץ לבית" : "בבית/קרוב"} · ${distM}` : "לא מוגדר";
+        zonesEntries.length ? `${d.outsideHome ? "מחוץ לאזור" : "באזור בטוח"} · ${distM}` : "לא מוגדר";
       document.getElementById("geofenceSummary").textContent =
-        sz.lat && sz.lng ? `רדיוס ${sz.radiusMeters || 150}m · ${sz.watchExit ? "מעקב פעיל" : "מעקב מושהה"}` : "לא מוגדר בית";
+        `${zonesEntries.length} אזורים · ${sz.watchExit ? "מעקב פעיל" : "מעקב מושהה"}`;
       document.getElementById("watchExitToggle").checked = Boolean(sz.watchExit);
-      if (sz.radiusMeters) document.getElementById("radiusInput").value = sz.radiusMeters;
 
-      if (sz.lat && sz.lng && sz.radiusMeters) {
-        if (homeCircle) map.removeLayer(homeCircle);
-        homeCircle = L.circle([Number(sz.lat), Number(sz.lng)], {
-          radius: Number(sz.radiusMeters),
-          color: "#22c55e",
-          fillColor: "#22c55e",
-          fillOpacity: 0.12
-        }).addTo(map);
-      }
+      zoneCircles.forEach((c) => map.removeLayer(c));
+      zoneCircles = [];
+      document.getElementById("zonesList").innerHTML = zonesEntries.length
+        ? zonesEntries.map(([id, z]) => {
+            const c = L.circle([Number(z.lat), Number(z.lng)], {
+              radius: Number(z.radiusMeters || 150),
+              color: "#22c55e",
+              fillColor: "#22c55e",
+              fillOpacity: 0.12
+            }).addTo(map);
+            c.bindPopup(`${z.name || "אזור"} (${z.radiusMeters || 150}m)`);
+            zoneCircles.push(c);
+            return `<div class="list-item">
+              <span><strong>${z.name || "אזור"}</strong> (${z.radiusMeters || 150}m)</span>
+              <button class="mini-del" data-del-zone="${id}">מחק</button>
+            </div>`;
+          }).join("")
+        : `<div class="list-item"><span>לא הוגדרו אזורים בטוחים</span></div>`;
+
+      document.querySelectorAll("[data-del-zone]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const zId = btn.getAttribute("data-del-zone");
+          remove(ref(db, `${devPath}/safeZone/zones/${zId}`));
+        });
+      });
 
       const torchOn = Boolean(d.flashlightOn);
       document.getElementById("torchToggle").checked = torchOn;
@@ -626,18 +709,24 @@
         ? `${d.address} (${coordText})`
         : `קואורדינטות: ${coordText}`;
 
-      document.getElementById("gmapsBtn").href = `https://maps.google.com/?q=${lat},${lng}`;
+      const gmapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+      document.getElementById("gmapsBtn").href = gmapsUrl;
+      document.getElementById("sosGmapsBtn").href = gmapsUrl;
       document.getElementById("wazeBtn").href = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
 
       const pill = document.getElementById("connPill");
       const diffSec = d.lastSeen ? (Date.now() - d.lastSeen) / 1000 : 9999;
-      const thresholdSec = Math.max((d.intervalSec || 60) * 2.5, 120);
+      const thresholdSec = Math.max((d.intervalSec || 60) * 3, 180);
       if (diffSec <= thresholdSec) {
         pill.textContent = "מחובר ופעיל";
         pill.className = "pill online";
       } else {
-        pill.textContent = "עדכון ישן";
+        pill.textContent = "מנותק / עדכון ישן";
         pill.className = "pill stale";
+        if (!isFirstSnapshot && d.lastSeen && d.lastSeen > getLastSeenKey("stale")) {
+          setLastSeenKey("stale", d.lastSeen);
+          notifyBrowser("המכשיר לא שידר עדכון זמן רב", `עדכון אחרון: ${fmtTime(d.lastSeen)}`);
+        }
       }
 
       const isSos = d.sos === true;
@@ -678,7 +767,7 @@
       if (leftHome && Number(leftHome.ts || 0) > getLastSeenKey("leftHome")) {
         setLastSeenKey("leftHome", Number(leftHome.ts));
         if (!isFirstSnapshot) {
-          notifyBrowser("יציאה מאזור הבית", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
+          notifyBrowser("יציאה מאזור בטוח", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
         }
       }
 
@@ -720,52 +809,59 @@
           : `<div class="list-item"><span>אין אפליקציות פעילות ב-30 הדקות האחרונות</span></div>`;
       }
 
-      const logsArr = d.logs ? Object.values(d.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30) : [];
-      document.getElementById("logsList").innerHTML = logsArr.length
-        ? logsArr.map((x) => `<div class="list-item"><span>${x.text || ""}</span><span class="time-tag">${fmtTime(x.ts)}</span></div>`).join("")
-        : `<div class="list-item"><span>אין אירועים עדיין</span></div>`;
-
-      const histArr = d.history ? Object.values(d.history).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 35) : [];
-      const latLngs = histArr
-        .slice()
-        .reverse()
-        .filter((h) => Number(h.lat) !== 0 || Number(h.lng) !== 0)
-        .map((h) => [Number(h.lat), Number(h.lng)]);
-
-      if (latLngs.length > 1) {
-        if (routeLine) map.removeLayer(routeLine);
-        routeLine = L.polyline(latLngs, { color: "#38bdf8", weight: 4, opacity: 0.85 }).addTo(map);
-      }
+      renderLogsAndHistory(d);
     });
 
     const sendCmd = (subPath, val) => set(ref(db, `${devPath}/commands/${subPath}`), val);
 
-    document.getElementById("setHomeFromCurrentBtn").addEventListener("click", () => {
+    document.getElementById("logFilterSelect").addEventListener("change", () => renderLogsAndHistory(latestData));
+    document.getElementById("historyRangeSelect").addEventListener("change", () => renderLogsAndHistory(latestData));
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const logsArr = latestData && latestData.logs
+        ? Object.values(latestData.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0))
+        : [];
+      const rows = [["Time", "Event"]];
+      logsArr.forEach((x) => rows.push([fmtTime(x.ts), `"${String(x.text || "").replace(/"/g, '""')}"`]));
+      const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `shlita-logs-${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("addZoneBtn").addEventListener("click", () => {
+      const nameInp = document.getElementById("zoneNameInput");
+      const zoneName = (nameInp.value || "").trim() || "אזור בטוח";
       const radiusMeters = Math.max(20, Number(document.getElementById("radiusInput").value) || 150);
-      update(ref(db, `${devPath}/safeZone`), {
+      push(ref(db, `${devPath}/safeZone/zones`), {
+        name: zoneName,
         lat: latestLat,
         lng: latestLng,
-        radiusMeters,
-        watchExit: document.getElementById("watchExitToggle").checked
+        radiusMeters
       });
+      nameInp.value = "";
     });
 
     document.getElementById("watchExitToggle").addEventListener("change", (e) => {
-      const radiusMeters = Math.max(20, Number(document.getElementById("radiusInput").value) || 150);
-      update(ref(db, `${devPath}/safeZone`), {
-        lat: latestLat,
-        lng: latestLng,
-        radiusMeters,
-        watchExit: e.target.checked
-      });
+      update(ref(db, `${devPath}/safeZone`), { watchExit: e.target.checked });
     });
 
     document.getElementById("requestExitCheckBtn").addEventListener("click", () => {
       sendCmd("refreshNow", true);
-      notifyBrowser("בקשת בדיקת יציאה נשלחה", "מתבצע רענון מיקום ובדיקת אזור בית...");
+      notifyBrowser("בקשת בדיקת יציאה נשלחה", "מתבצע רענון מיקום ובדיקת אזורים בטוחים...");
+    });
+
+    document.getElementById("qualityToggleBtn").addEventListener("click", () => {
+      const nextQ = currentQuality === "fast" ? "sharp" : "fast";
+      sendCmd("frameQuality", nextQ);
     });
 
     document.getElementById("captureFrameBtn").addEventListener("click", () => sendCmd("captureFrame", true));
+    document.getElementById("sosSnapBtn").addEventListener("click", () => sendCmd("captureFrame", true));
     document.getElementById("stopShareBtn").addEventListener("click", () => sendCmd("stopScreenShare", true));
 
     document.getElementById("actBack").addEventListener("click", () => sendCmd("screenAction", "back"));
@@ -776,6 +872,7 @@
 
     document.getElementById("refreshBtn").addEventListener("click", () => sendCmd("refreshNow", true));
     document.getElementById("ringBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
+    document.getElementById("sosRingBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
     document.getElementById("clearSosBtn").addEventListener("click", () => set(ref(db, `${devPath}/sos`), false));
 
     document.getElementById("torchToggle").addEventListener("change", (e) => {
