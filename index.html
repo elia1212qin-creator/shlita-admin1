@@ -8,8 +8,8 @@
   <style>
     :root {
       --bg: #040711;
-      --glass: rgba(15, 23, 42, 0.68);
-      --glass-strong: rgba(20, 31, 56, 0.88);
+      --glass: rgba(15, 23, 42, 0.72);
+      --glass-strong: rgba(20, 31, 56, 0.9);
       --border: rgba(148, 163, 184, 0.16);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -71,7 +71,7 @@
     .sos-banner {
       display: none;
       padding: 18px 22px;
-      background: rgba(127, 29, 29, 0.9);
+      background: rgba(127, 29, 29, 0.92);
       border: 1px solid rgba(248, 113, 113, 0.7);
       animation: pulse 1.4s infinite;
     }
@@ -81,6 +81,15 @@
       50% { box-shadow: 0 0 26px 4px rgba(239, 68, 68, 0.3); }
     }
     .sos-title { font-size: 20px; font-weight: 800; color: #fecaca; margin-bottom: 6px; }
+
+    #liveToastBanner {
+      display: none;
+      padding: 14px 20px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.95);
+    }
+    #liveToastTitle { font-weight: 800; color: #38BDF8; font-size: 16px; }
+    #liveToastBody { font-size: 13.5px; color: #E2E8F0; margin-top: 4px; }
 
     .kpis {
       display: grid;
@@ -259,6 +268,7 @@
       </div>
       <div class="top-actions">
         <button id="enableNotifBtn" class="btn btn-teal" style="flex:0;">הפעל התראות דפדפן</button>
+        <button id="testNotifBtn" class="btn btn-purple" style="flex:0;">בדוק התראה</button>
         <span id="connPill" class="pill">ממתין לנתונים</span>
       </div>
     </div>
@@ -269,6 +279,11 @@
       <div class="btn-row">
         <button id="clearSosBtn" class="btn btn-red">אפס התראת SOS</button>
       </div>
+    </div>
+
+    <div id="liveToastBanner" class="glass">
+      <div id="liveToastTitle"></div>
+      <div id="liveToastBody"></div>
     </div>
 
     <div class="kpis">
@@ -436,10 +451,33 @@
 
     let latestLat = 31.7683;
     let latestLng = 35.2137;
-    let prevSosState = null;
-    let lastNotifiedCancelTs = 0;
-    let lastNotifiedLowBatTs = 0;
-    let lastNotifiedLeftHomeTs = 0;
+    let isFirstSnapshot = true;
+
+    const getLastSeenKey = (k) => Number(localStorage.getItem(`shlita_notif_${k}`) || 0);
+    const setLastSeenKey = (k, ts) => localStorage.setItem(`shlita_notif_${k}`, String(ts));
+
+    const playBeep = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (_e) {}
+    };
+
+    const showInPageToast = (title, body) => {
+      const box = document.getElementById("liveToastBanner");
+      document.getElementById("liveToastTitle").textContent = title;
+      document.getElementById("liveToastBody").textContent = body;
+      box.style.display = "block";
+      setTimeout(() => { box.style.display = "none"; }, 12000);
+    };
 
     const updateNotifBtnText = () => {
       const btn = document.getElementById("enableNotifBtn");
@@ -448,11 +486,26 @@
         return;
       }
       if (Notification.permission === "granted") {
-        btn.textContent = "התראות דפדפן פעילות";
+        btn.textContent = "התראות מאושרות ✓";
       } else if (Notification.permission === "denied") {
         btn.textContent = "התראות חסומות בדפדפן";
       } else {
         btn.textContent = "הפעל התראות דפדפן";
+      }
+    };
+
+    const notifyBrowser = (title, body) => {
+      playBeep();
+      showInPageToast(title, body);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, {
+            body,
+            dir: "rtl",
+            lang: "he",
+            requireInteraction: true
+          });
+        } catch (_e) {}
       }
     };
 
@@ -461,16 +514,15 @@
       await Notification.requestPermission();
       updateNotifBtnText();
     });
-    updateNotifBtnText();
 
-    const notifyBrowser = (title, body) => {
-      if (!("Notification" in window)) return;
-      if (Notification.permission === "granted") {
-        try {
-          new Notification(title, { body, dir: "rtl", lang: "he" });
-        } catch (_e) {}
+    document.getElementById("testNotifBtn").addEventListener("click", async () => {
+      if ("Notification" in window && Notification.permission !== "granted") {
+        await Notification.requestPermission();
+        updateNotifBtnText();
       }
-    };
+      notifyBrowser("בדיקת התראה — SHLITA", "אם אתה רואה ושומע את זה, ההתראות עובדות!");
+    });
+    updateNotifBtnText();
 
     const map = L.map("map").setView([latestLat, latestLng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -571,14 +623,21 @@
       }
 
       const isSos = d.sos === true;
-      if (prevSosState === true && !isSos && d.sosCancelledAt && d.sosCancelledAt > lastNotifiedCancelTs) {
-        lastNotifiedCancelTs = d.sosCancelledAt;
+      const sosTs = Number(d.sosTime || 0);
+      const cancelTs = Number(d.sosCancelledAt || 0);
+
+      if (isFirstSnapshot) {
+        if (cancelTs > 0 && getLastSeenKey("cancel") === 0) setLastSeenKey("cancel", cancelTs);
+        if (sosTs > 0 && getLastSeenKey("sos") === 0) setLastSeenKey("sos", sosTs);
+      }
+
+      if (isSos && sosTs > getLastSeenKey("sos")) {
+        setLastSeenKey("sos", sosTs);
+        notifyBrowser("קריאת SOS פעילה!", d.address || coordText);
+      } else if (!isSos && cancelTs > getLastSeenKey("cancel")) {
+        setLastSeenKey("cancel", cancelTs);
         notifyBrowser("התראת SOS בוטלה", "התראת החירום בוטלה מהמכשיר");
       }
-      if (prevSosState !== true && isSos) {
-        notifyBrowser("קריאת SOS פעילה!", d.address || coordText);
-      }
-      prevSosState = isSos;
 
       const sosBanner = document.getElementById("sosBanner");
       if (isSos) {
@@ -590,16 +649,22 @@
       }
 
       const lowBat = d.alerts && d.alerts.lowBattery;
-      if (lowBat && lowBat.ts && lowBat.ts > lastNotifiedLowBatTs && Date.now() - lowBat.ts < 120000) {
-        lastNotifiedLowBatTs = lowBat.ts;
-        notifyBrowser("סוללה נמוכה במכשיר", `נותרו ${lowBat.battery}% סוללה`);
+      if (lowBat && Number(lowBat.ts || 0) > getLastSeenKey("lowBat")) {
+        setLastSeenKey("lowBat", Number(lowBat.ts));
+        if (!isFirstSnapshot) {
+          notifyBrowser("סוללה נמוכה במכשיר", `נותרו ${lowBat.battery}% סוללה`);
+        }
       }
 
       const leftHome = d.alerts && d.alerts.leftHome;
-      if (leftHome && leftHome.ts && leftHome.ts > lastNotifiedLeftHomeTs && Date.now() - leftHome.ts < 120000) {
-        lastNotifiedLeftHomeTs = leftHome.ts;
-        notifyBrowser("יציאה מאזור הבית", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
+      if (leftHome && Number(leftHome.ts || 0) > getLastSeenKey("leftHome")) {
+        setLastSeenKey("leftHome", Number(leftHome.ts));
+        if (!isFirstSnapshot) {
+          notifyBrowser("יציאה מאזור הבית", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
+        }
       }
+
+      isFirstSnapshot = false;
 
       const imgEl = document.getElementById("screenImg");
       const phEl = document.getElementById("screenPlaceholder");
