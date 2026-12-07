@@ -452,6 +452,13 @@
     let latestLat = 31.7683;
     let latestLng = 35.2137;
     let isFirstSnapshot = true;
+    let swReg = null;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js")
+        .then((reg) => { swReg = reg; })
+        .catch(() => {});
+    }
 
     const getLastSeenKey = (k) => Number(localStorage.getItem(`shlita_notif_${k}`) || 0);
     const setLastSeenKey = (k, ts) => localStorage.setItem(`shlita_notif_${k}`, String(ts));
@@ -494,19 +501,30 @@
       }
     };
 
-    const notifyBrowser = (title, body) => {
+    const notifyBrowser = async (title, body) => {
       playBeep();
       showInPageToast(title, body);
-      if ("Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification(title, {
-            body,
-            dir: "rtl",
-            lang: "he",
-            requireInteraction: true
-          });
-        } catch (_e) {}
-      }
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+      const options = {
+        body,
+        dir: "rtl",
+        lang: "he",
+        requireInteraction: true,
+        tag: `shlita-${Date.now()}`
+      };
+
+      try {
+        const reg = swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready : null);
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, options);
+          return;
+        }
+      } catch (_e) {}
+
+      try {
+        new Notification(title, options);
+      } catch (_e) {}
     };
 
     document.getElementById("enableNotifBtn").addEventListener("click", async () => {
