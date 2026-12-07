@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>מרכז בקרה משפחתי - SHLITA</title>
+  <title>מרכז בקרה משפחתי מתקדם - SHLITA</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -27,7 +27,7 @@
       min-height: 100vh;
     }
     .container {
-      max-width: 920px;
+      max-width: 980px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -45,6 +45,7 @@
       backdrop-filter: blur(12px);
     }
     .topbar h1 { margin: 0; font-size: 20px; }
+    .sub-address { font-size: 13px; color: #93c5fd; margin-top: 4px; }
     .pill {
       padding: 6px 14px;
       border-radius: 999px;
@@ -73,24 +74,24 @@
 
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 12px;
     }
     .kpi {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 16px;
+      padding: 15px;
     }
-    .kpi-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    .kpi-val { font-size: 19px; font-weight: 700; direction: ltr; text-align: right; }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 18px; font-weight: 700; }
 
     .grid-2 {
       display: grid;
       grid-template-columns: 1.25fr 1fr;
       gap: 16px;
     }
-    @media (max-width: 760px) {
+    @media (max-width: 780px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
 
@@ -103,7 +104,7 @@
     .card h2 { margin: 0 0 14px; font-size: 17px; }
 
     #map {
-      height: 320px;
+      height: 330px;
       width: 100%;
       border-radius: 14px;
       overflow: hidden;
@@ -114,7 +115,7 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     button, a.btn {
       border: none;
@@ -134,12 +135,13 @@
     .btn-teal { background: #0d9488; flex: 1; }
     .btn-amber { background: #d97706; }
     .btn-red { background: #dc2626; }
+    .btn-purple { background: #7c3aed; }
     .btn-slate { background: #334155; }
 
     .control-group { margin-bottom: 14px; }
     .control-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
     input[type="range"] { width: 100%; accent-color: var(--accent); }
-    input[type="text"] {
+    input[type="text"], select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
@@ -150,7 +152,7 @@
     }
 
     .list {
-      max-height: 210px;
+      max-height: 220px;
       overflow-y: auto;
       display: grid;
       gap: 8px;
@@ -171,7 +173,10 @@
 <body>
   <div class="container">
     <div class="topbar">
-      <h1>לוח בקרה — סבא וסבתא</h1>
+      <div>
+        <h1>לוח בקרה מתקדם — סבא וסבתא</h1>
+        <div id="addressLine" class="sub-address">מאתר כתובת...</div>
+      </div>
       <span id="connPill" class="pill">ממתין לנתונים</span>
     </div>
 
@@ -185,7 +190,7 @@
 
     <div class="kpis">
       <div class="kpi">
-        <div class="kpi-label">סוללה וטעינה</div>
+        <div class="kpi-label">סוללה וטמפרטורה</div>
         <div id="batteryVal" class="kpi-val">-</div>
       </div>
       <div class="kpi">
@@ -193,12 +198,12 @@
         <div id="netAccVal" class="kpi-val">-</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">עדכון אחרון</div>
-        <div id="lastSeenVal" class="kpi-val">-</div>
+        <div class="kpi-label">מסך ואחסון פנוי</div>
+        <div id="deviceSpecVal" class="kpi-val">-</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">קואורדינטות</div>
-        <div id="coordsVal" class="kpi-val">-</div>
+        <div class="kpi-label">עדכון אחרון</div>
+        <div id="lastSeenVal" class="kpi-val">-</div>
       </div>
     </div>
 
@@ -208,13 +213,14 @@
         <div id="map"></div>
         <div class="btn-row">
           <button id="refreshBtn" class="btn btn-blue">עדכן מיקום עכשיו</button>
+          <button id="ringBtn" class="btn btn-purple">צלצל לאיתור טלפון</button>
           <a id="gmapsBtn" class="btn btn-teal" href="#" target="_blank">Google Maps</a>
           <a id="wazeBtn" class="btn btn-slate" href="#" target="_blank">Waze</a>
         </div>
       </div>
 
       <div class="card">
-        <h2>פקודות מרחוק למכשיר</h2>
+        <h2>פקודות מרחוק והגדרות שידור</h2>
 
         <div class="control-group">
           <label>פנס במכשיר</label>
@@ -237,6 +243,19 @@
           <input id="ttsInput" type="text" placeholder="למשל: אליה בדרך אליכם, הכל בסדר" />
           <div class="btn-row">
             <button id="speakBtn" class="btn btn-teal">הקרא בקול</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>תדירות עדכון אוטומטית (נוכחי: <span id="curInterval">60</span> שניות)</label>
+          <select id="intervalSelect">
+            <option value="15">כל 15 שניות (מעקב צמוד)</option>
+            <option value="30">כל 30 שניות</option>
+            <option value="60" selected>כל 60 שניות (רגיל)</option>
+            <option value="180">כל 3 דקות (חיסכון בסוללה)</option>
+          </select>
+          <div class="btn-row">
+            <button id="setIntervalBtn" class="btn btn-slate" style="flex:1;">עדכן תדירות</button>
           </div>
         </div>
       </div>
@@ -288,20 +307,32 @@
       const lng = Number(d.lng || 0);
       const acc = d.accuracy ? `${Math.round(d.accuracy)}m` : "-";
       const bat = d.battery != null && d.battery >= 0 ? `${d.battery}%` : "-";
-      const chg = d.charging ? " (נטען)" : "";
+      const chg = d.charging ? " · נטען" : "";
+      const temp = d.batteryTempC ? ` · ${d.batteryTempC}°C` : "";
       const net = d.network || "-";
+      const screenTxt = d.screenOn === false ? "מסך כבוי" : "מסך דולק";
+      const storageTxt = d.freeStorageMb ? `${Math.round(d.freeStorageMb / 1024 * 10) / 10}GB פנוי` : "-";
 
-      document.getElementById("batteryVal").textContent = `${bat}${chg}`;
+      document.getElementById("batteryVal").textContent = `${bat}${chg}${temp}`;
       document.getElementById("netAccVal").textContent = `${net} · ${acc}`;
+      document.getElementById("deviceSpecVal").textContent = `${screenTxt} · ${storageTxt}`;
       document.getElementById("lastSeenVal").textContent = fmtTime(d.lastSeen);
-      document.getElementById("coordsVal").textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      if (d.intervalSec) {
+        document.getElementById("curInterval").textContent = d.intervalSec;
+      }
+
+      const coordText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      document.getElementById("addressLine").textContent = d.address
+        ? `${d.address} (${coordText})`
+        : `קואורדינטות: ${coordText}`;
 
       document.getElementById("gmapsBtn").href = `https://maps.google.com/?q=${lat},${lng}`;
       document.getElementById("wazeBtn").href = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
 
       const pill = document.getElementById("connPill");
-      const diffMin = d.lastSeen ? (Date.now() - d.lastSeen) / 60000 : 999;
-      if (diffMin <= 3) {
+      const diffSec = d.lastSeen ? (Date.now() - d.lastSeen) / 1000 : 9999;
+      const thresholdSec = Math.max((d.intervalSec || 60) * 2.5, 120);
+      if (diffSec <= thresholdSec) {
         pill.textContent = "מחובר ופעיל";
         pill.className = "pill online";
       } else {
@@ -313,7 +344,7 @@
       if (d.sos === true) {
         sosBanner.classList.add("active");
         document.getElementById("sosDetails").textContent =
-          `נלחץ ב: ${fmtTime(d.sosTime)} | מיקום: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          `נלחץ ב: ${fmtTime(d.sosTime)} | ${d.address || coordText}`;
       } else {
         sosBanner.classList.remove("active");
       }
@@ -330,14 +361,17 @@
         }
       }
 
-      const logsArr = d.logs ? Object.values(d.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 25) : [];
+      const logsArr = d.logs ? Object.values(d.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30) : [];
       document.getElementById("logsList").innerHTML = logsArr.length
         ? logsArr.map((x) => `<div class="list-item"><span>${x.text || ""}</span><span class="time-tag">${fmtTime(x.ts)}</span></div>`).join("")
         : `<div class="list-item"><span>אין אירועים עדיין</span></div>`;
 
-      const histArr = d.history ? Object.values(d.history).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30) : [];
+      const histArr = d.history ? Object.values(d.history).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 35) : [];
       document.getElementById("historyList").innerHTML = histArr.length
-        ? histArr.map((h) => `<div class="list-item"><span>${Number(h.lat).toFixed(5)}, ${Number(h.lng).toFixed(5)} (${h.battery ?? "-"}%)</span><span class="time-tag">${fmtTime(h.ts)}</span></div>`).join("")
+        ? histArr.map((h) => {
+            const place = h.address ? `${h.address} (${Number(h.lat).toFixed(4)}, ${Number(h.lng).toFixed(4)})` : `${Number(h.lat).toFixed(5)}, ${Number(h.lng).toFixed(5)}`;
+            return `<div class="list-item"><span>${place} · ${h.battery ?? "-"}%</span><span class="time-tag">${fmtTime(h.ts)}</span></div>`;
+          }).join("")
         : `<div class="list-item"><span>אין היסטוריית מיקום עדיין</span></div>`;
 
       const latLngs = histArr
@@ -348,13 +382,14 @@
 
       if (latLngs.length > 1) {
         if (routeLine) map.removeLayer(routeLine);
-        routeLine = L.polyline(latLngs, { color: "#38bdf8", weight: 4, opacity: 0.8 }).addTo(map);
+        routeLine = L.polyline(latLngs, { color: "#38bdf8", weight: 4, opacity: 0.85 }).addTo(map);
       }
     });
 
     const sendCmd = (subPath, val) => set(ref(db, `${devPath}/commands/${subPath}`), val);
 
     document.getElementById("refreshBtn").addEventListener("click", () => sendCmd("refreshNow", true));
+    document.getElementById("ringBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
     document.getElementById("clearSosBtn").addEventListener("click", () => set(ref(db, `${devPath}/sos`), false));
     document.getElementById("torchOnBtn").addEventListener("click", () => sendCmd("flashlight", true));
     document.getElementById("torchOffBtn").addEventListener("click", () => sendCmd("flashlight", false));
@@ -370,6 +405,11 @@
       if (!txt) return;
       sendCmd("speakText", txt);
       inp.value = "";
+    });
+
+    document.getElementById("setIntervalBtn").addEventListener("click", () => {
+      const sec = Number(document.getElementById("intervalSelect").value);
+      sendCmd("intervalSec", sec);
     });
   </script>
 </body>
