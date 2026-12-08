@@ -32,6 +32,37 @@
       color: var(--text);
       min-height: 100vh;
     }
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 7, 17, 0.98);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .gate-overlay.hidden { display: none; }
+    .gate-card {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+    .gate-title { margin: 0 0 8px; font-size: 21px; font-weight: 800; }
+    .gate-sub { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .gate-error {
+      margin-top: 12px;
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+    .app-shell.locked { display: none; }
     .glass {
       background: var(--glass);
       backdrop-filter: blur(18px);
@@ -267,279 +298,285 @@
   </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-right">
-      <button id="menuBtn" class="hamburger" aria-label="תפריט">☰</button>
-      <div>
-        <div id="activeScreenTitle" class="header-title">סקירה וחירום</div>
-        <div id="addressLine" class="header-sub">מאתר מיקום...</div>
-      </div>
-    </div>
-    <span id="connPill" class="pill">ממתין</span>
-  </header>
-
-  <div id="drawerBackdrop" class="drawer-backdrop"></div>
-  <nav id="drawer" class="drawer" aria-label="תפריט קטגוריות">
-    <div class="drawer-head">
-      <strong>תפריט SHLITA</strong>
-      <button id="closeDrawerBtn" class="btn btn-slate" style="padding:7px 11px;">✕</button>
-    </div>
-
-    <div class="cat-title">מצב וחירום</div>
-    <button class="nav-btn active" data-screen="overview"><span>סקירה וחירום (SOS)</span><span>›</span></button>
-    <button class="nav-btn" data-screen="activation"><span>קוד הפעלה וחיבור</span><span>›</span></button>
-    <button class="nav-btn" data-screen="notifications"><span>התראות ורקע</span><span>›</span></button>
-
-    <div class="cat-title">מיקום ואזורים</div>
-    <button class="nav-btn" data-screen="map"><span>מפה והיסטוריית מסלול</span><span>›</span></button>
-    <button class="nav-btn" data-screen="zones"><span>אזורים בטוחים</span><span>›</span></button>
-
-    <div class="cat-title">שליטה ומסך</div>
-    <button class="nav-btn" data-screen="screen"><span>שיתוף מסך ונגישות</span><span>›</span></button>
-    <button class="nav-btn" data-screen="audio"><span>שמע, פנס וקול</span><span>›</span></button>
-    <button class="nav-btn" data-screen="sync"><span>תדירות שידור</span><span>›</span></button>
-
-    <div class="cat-title">נתונים ויומן</div>
-    <button class="nav-btn" data-screen="activity"><span>אפליקציות, יומן ו-CSV</span><span>›</span></button>
-  </nav>
-
-  <main class="main">
-    <div id="sosBanner" class="sos-banner glass">
-      <div class="sos-title">קריאת מצוקה פעילה (SOS)!</div>
-      <div id="sosDetails">-</div>
+  <!-- מסך כניסה חובה להזנת קוד הפעלה -->
+  <div id="activationGate" class="gate-overlay">
+    <div class="gate-card">
+      <h1 class="gate-title">הפעלת מרכז בקרה — SHLITA</h1>
+      <p class="gate-sub">יש להזין את קוד ההפעלה שקיבלת כדי להתחבר למכשיר המנוטר. ללא קוד פעיל לא ניתן להמשיך.</p>
+      <input id="gateCodeInput" type="text" placeholder="הזן קוד הפעלה (לדוגמה: SHL-4829AB)" autocomplete="off" />
       <div class="btn-row">
-        <button id="sosRingBtn" class="btn btn-purple">צלצל לאיתור</button>
-        <button id="sosSnapBtn" class="btn btn-slate">פריים מסך</button>
-        <a id="sosGmapsBtn" class="btn btn-teal" href="#" target="_blank">ניווט</a>
-        <button id="clearSosBtn" class="btn btn-red">אפס SOS</button>
+        <button id="gateSubmitBtn" type="button" class="btn-blue">הפעל והתחבר</button>
       </div>
+      <div id="gateErrorMsg" class="gate-error"></div>
     </div>
+  </div>
 
-    <div id="liveToastBanner" class="glass">
-      <div id="liveToastTitle"></div>
-      <div id="liveToastBody"></div>
-    </div>
-
-    <!-- מסך 1: סקירה וחירום -->
-    <section id="screen-overview" class="screen active">
-      <div class="kpis">
-        <div class="kpi glass">
-          <div class="kpi-label">סוללה, טעינה וחום</div>
-          <div id="batteryVal" class="kpi-val">-</div>
-        </div>
-        <div class="kpi glass">
-          <div class="kpi-label">רשת ודיוק GPS</div>
-          <div id="netAccVal" class="kpi-val">-</div>
-        </div>
-        <div class="kpi glass">
-          <div class="kpi-label">אזור בטוח ומרחק</div>
-          <div id="homeStatusVal" class="kpi-val">-</div>
-        </div>
-        <div class="kpi glass">
-          <div class="kpi-label">מכשיר ועדכון אחרון</div>
-          <div id="lastSeenVal" class="kpi-val">-</div>
+  <div id="appShell" class="app-shell locked">
+    <header class="app-header">
+      <div class="header-right">
+        <button id="menuBtn" class="hamburger" aria-label="תפריט">☰</button>
+        <div>
+          <div id="activeScreenTitle" class="header-title">סקירה וחירום</div>
+          <div id="addressLine" class="header-sub">מאתר מיקום...</div>
         </div>
       </div>
-      <div class="card glass">
-        <h2>פעולה מהירה</h2>
-        <div id="activeDeviceInfo" class="info-note" style="margin-top:0; margin-bottom:10px;">מכשיר מחובר: grandparents</div>
-        <div class="btn-row" style="margin-top:0;">
-          <button id="refreshBtn" class="btn btn-blue">עדכן נתונים עכשיו</button>
-          <button id="ringBtn" class="btn btn-purple">צלצל לאיתור</button>
-        </div>
-      </div>
-    </section>
+      <span id="connPill" class="pill">ממתין</span>
+    </header>
 
-    <!-- מסך קוד הפעלה -->
-    <section id="screen-activation" class="screen">
-      <div class="card glass">
-        <h2>חיבור מכשיר באמצעות קוד הפעלה</h2>
-        <div id="currentCodeBadge" class="info-note" style="margin-top:0; color:#93c5fd;">מכשיר פעיל: grandparents</div>
-        <input id="codeInput" type="text" placeholder="הזן קוד הפעלה (לדוגמה: SHL-4829AB)" />
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+    <nav id="drawer" class="drawer" aria-label="תפריט קטגוריות">
+      <div class="drawer-head">
+        <strong>תפריט SHLITA</strong>
+        <button id="closeDrawerBtn" class="btn btn-slate" style="padding:7px 11px;">✕</button>
+      </div>
+
+      <div class="cat-title">מצב וחירום</div>
+      <button class="nav-btn active" data-screen="overview"><span>סקירה וחירום (SOS)</span><span>›</span></button>
+      <button class="nav-btn" data-screen="activation"><span>קוד הפעלה וחיבור</span><span>›</span></button>
+      <button class="nav-btn" data-screen="notifications"><span>התראות ורקע</span><span>›</span></button>
+
+      <div class="cat-title">מיקום ואזורים</div>
+      <button class="nav-btn" data-screen="map"><span>מפה והיסטוריית מסלול</span><span>›</span></button>
+      <button class="nav-btn" data-screen="zones"><span>אזורים בטוחים</span><span>›</span></button>
+
+      <div class="cat-title">שליטה ומסך</div>
+      <button class="nav-btn" data-screen="screen"><span>שיתוף מסך ונגישות</span><span>›</span></button>
+      <button class="nav-btn" data-screen="audio"><span>שמע, פנס וקול</span><span>›</span></button>
+      <button class="nav-btn" data-screen="sync"><span>תדירות שידור</span><span>›</span></button>
+
+      <div class="cat-title">נתונים ויומן</div>
+      <button class="nav-btn" data-screen="activity"><span>אפליקציות, יומן ו-CSV</span><span>›</span></button>
+    </nav>
+
+    <main class="main">
+      <div id="sosBanner" class="sos-banner glass">
+        <div class="sos-title">קריאת מצוקה פעילה (SOS)!</div>
+        <div id="sosDetails">-</div>
         <div class="btn-row">
-          <button id="applyCodeBtn" class="btn btn-blue">הפעל קוד</button>
-          <button id="resetCodeBtn" class="btn btn-slate">חזור לברירת מחדל</button>
-        </div>
-        <div id="codeStatusMsg" class="info-note" style="color:#fcd34d;"></div>
-      </div>
-    </section>
-
-    <!-- מסך 2: התראות ורקע -->
-    <section id="screen-notifications" class="screen">
-      <div class="card glass">
-        <h2>התראות דפדפן ורקע</h2>
-        <div class="btn-row" style="margin-top:0;">
-          <button id="enableNotifBtn" class="btn btn-teal">הפעל התראות דפדפן</button>
-          <button id="testNotifBtn" class="btn btn-purple">בדוק התראה</button>
+          <button id="sosRingBtn" class="btn btn-purple">צלצל לאיתור</button>
+          <button id="sosSnapBtn" class="btn btn-slate">פריים מסך</button>
+          <a id="sosGmapsBtn" class="btn btn-teal" href="#" target="_blank">ניווט</a>
+          <button id="clearSosBtn" class="btn btn-red">אפס SOS</button>
         </div>
       </div>
-    </section>
 
-    <!-- מסך 3: מפה והיסטוריה -->
-    <section id="screen-map" class="screen">
-      <div class="card glass">
-        <h2>מפה והיסטוריית מסלול</h2>
-        <select id="historyRangeSelect" style="margin-top:0; margin-bottom:10px;">
-          <option value="3600000">מסלול: שעה אחרונה</option>
-          <option value="21600000" selected>מסלול: 6 שעות אחרונות</option>
-          <option value="86400000">מסלול: 24 שעות אחרונות</option>
-        </select>
-        <div id="map"></div>
-        <div class="btn-row">
-          <a id="gmapsBtn" class="btn btn-teal" href="#" target="_blank">Google Maps</a>
-          <a id="wazeBtn" class="btn btn-slate" href="#" target="_blank">Waze</a>
-        </div>
+      <div id="liveToastBanner" class="glass">
+        <div id="liveToastTitle"></div>
+        <div id="liveToastBody"></div>
       </div>
-    </section>
 
-    <!-- מסך 4: אזורים בטוחים -->
-    <section id="screen-zones" class="screen">
-      <div class="card glass">
-        <h2>אזורים בטוחים</h2>
-        <div class="control-box">
-          <div class="control-top">
-            <div>
-              <div class="control-title">מעקב יציאה מאזורים בטוחים</div>
-              <div id="geofenceSummary" class="control-sub">0 אזורים מוגדרים</div>
-            </div>
-            <label class="switch">
-              <input id="watchExitToggle" type="checkbox" />
-              <span class="slider"></span>
-            </label>
+      <section id="screen-overview" class="screen active">
+        <div class="kpis">
+          <div class="kpi glass">
+            <div class="kpi-label">סוללה, טעינה וחום</div>
+            <div id="batteryVal" class="kpi-val">-</div>
           </div>
-          <input id="zoneNameInput" type="text" placeholder="שם האזור (למשל: בית, מרפאה, משפחה)" />
-          <input id="radiusInput" type="number" min="20" max="5000" value="150" placeholder="רדיוס במטרים" />
+          <div class="kpi glass">
+            <div class="kpi-label">רשת ודיוק GPS</div>
+            <div id="netAccVal" class="kpi-val">-</div>
+          </div>
+          <div class="kpi glass">
+            <div class="kpi-label">אזור בטוח ומרחק</div>
+            <div id="homeStatusVal" class="kpi-val">-</div>
+          </div>
+          <div class="kpi glass">
+            <div class="kpi-label">מכשיר ועדכון אחרון</div>
+            <div id="lastSeenVal" class="kpi-val">-</div>
+          </div>
+        </div>
+        <div class="card glass">
+          <h2>פעולה מהירה</h2>
+          <div id="activeDeviceInfo" class="info-note" style="margin-top:0; margin-bottom:10px;">לא משויך קוד</div>
+          <div class="btn-row" style="margin-top:0;">
+            <button id="refreshBtn" class="btn btn-blue">עדכן נתונים עכשיו</button>
+            <button id="ringBtn" class="btn btn-purple">צלצל לאיתור</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-activation" class="screen">
+        <div class="card glass">
+          <h2>חיבור מכשיר באמצעות קוד הפעלה</h2>
+          <div id="currentCodeBadge" class="info-note" style="margin-top:0; color:#93c5fd;">לא מחובר קוד</div>
+          <input id="codeInput" type="text" placeholder="הזן קוד הפעלה חדש (לדוגמה: SHL-4829AB)" />
           <div class="btn-row">
-            <button id="addZoneBtn" class="btn btn-blue">הוסף אזור מהמיקום הנוכחי</button>
-            <button id="requestExitCheckBtn" class="btn btn-purple">בקש בדיקת יציאה</button>
+            <button id="applyCodeBtn" class="btn-blue">החלף קוד</button>
+            <button id="unlinkCodeBtn" class="btn btn-red">נתק קוד ונעל</button>
           </div>
-          <div id="zonesList" class="list"></div>
+          <div id="codeStatusMsg" class="info-note" style="color:#fcd34d;"></div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- מסך 5: שיתוף מסך ונגישות -->
-    <section id="screen-screen" class="screen">
-      <div class="card glass">
-        <h2>שיתוף מסך ונגישות</h2>
-        <div class="screen-stage">
-          <img id="screenImg" alt="תצוגת מסך מכשיר" />
-          <div id="screenPlaceholder" class="screen-placeholder">
-            לחץ «בקש פריים מסך» (לאחר הפעלת שיתוף מסך חי במכשיר)
+      <section id="screen-notifications" class="screen">
+        <div class="card glass">
+          <h2>התראות דפדפן ורקע</h2>
+          <div class="btn-row" style="margin-top:0;">
+            <button id="enableNotifBtn" class="btn btn-teal">הפעל התראות דפדפן</button>
+            <button id="testNotifBtn" class="btn btn-purple">בדוק התראה</button>
           </div>
         </div>
-        <div id="frameMeta" class="header-sub" style="margin-top:8px;">-</div>
-        <div class="btn-row">
-          <button id="captureFrameBtn" class="btn btn-purple">בקש פריים מסך</button>
-          <button id="qualityToggleBtn" class="btn btn-slate">איכות: מהיר</button>
-          <button id="stopShareBtn" class="btn btn-red">עצור שיתוף</button>
-        </div>
-        <div class="btn-row">
-          <button id="actBack" class="btn btn-slate">חזור</button>
-          <button id="actHome" class="btn btn-slate">בית</button>
-          <button id="actRecents" class="btn btn-slate">אחרונות</button>
-          <button id="actScrollDown" class="btn btn-slate">גלול מטה</button>
-          <button id="actScrollUp" class="btn btn-slate">גלול מעלה</button>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- מסך 6: שמע, פנס וקול -->
-    <section id="screen-audio" class="screen">
-      <div class="card glass">
-        <h2>שמע, פנס וקול</h2>
-        <div class="control-box">
-          <div class="control-top">
-            <div>
-              <div class="control-title">פנס במכשיר</div>
-              <div id="torchStateLabel" class="control-sub">מצב: כבוי</div>
-            </div>
-            <label class="switch">
-              <input id="torchToggle" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="control-box">
-          <div class="control-top">
-            <div class="control-title">מצב צלצול</div>
-            <div id="ringerLabel" class="control-sub">צליל</div>
-          </div>
-          <div class="seg">
-            <button id="modeSilent" type="button">שקט</button>
-            <button id="modeVibrate" type="button">רטט</button>
-            <button id="modeNormal" type="button">צליל</button>
-          </div>
-        </div>
-
-        <div class="control-box">
-          <div class="control-top">
-            <span class="control-title">עוצמת מדיה</span>
-            <span id="mediaVolLabel" class="control-sub">50%</span>
-          </div>
-          <input id="mediaVolSlider" type="range" min="0" max="100" value="50" />
-          <div class="btn-row">
-            <button id="sendMediaVolBtn" class="btn btn-slate" style="flex:1;">החל מדיה</button>
-          </div>
-
-          <div class="control-top" style="margin-top:12px;">
-            <span class="control-title">עוצמת צלצול</span>
-            <span id="ringVolLabel" class="control-sub">70%</span>
-          </div>
-          <input id="ringVolSlider" type="range" min="0" max="100" value="70" />
-          <div class="btn-row">
-            <button id="sendRingVolBtn" class="btn btn-slate" style="flex:1;">החל צלצול</button>
-          </div>
-        </div>
-
-        <div class="control-box">
-          <div class="control-title">הקראה קולית</div>
-          <input id="ttsInput" type="text" placeholder="הקלד הודעה להקראה בקול..." />
-          <div class="btn-row">
-            <button id="speakBtn" class="btn btn-teal">הקרא בקול</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- מסך 7: תדירות שידור -->
-    <section id="screen-sync" class="screen">
-      <div class="card glass">
-        <h2>תדירות שידור</h2>
-        <select id="intervalSelect" style="margin-top:0;">
-          <option value="15">שידור כל 15 שניות</option>
-          <option value="30">שידור כל 30 שניות</option>
-          <option value="60" selected>שידור כל 60 שניות</option>
-          <option value="180">שידור כל 3 דקות</option>
-        </select>
-        <div class="btn-row">
-          <button id="setIntervalBtn" class="btn btn-blue">עדכן תדירות</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- מסך 8: אפליקציות, יומן ו-CSV -->
-    <section id="screen-activity" class="screen">
-      <div class="card glass">
-        <h2>אפליקציות אחרונות</h2>
-        <div id="appsList" class="list"></div>
-      </div>
-      <div class="card glass">
-        <h2>יומן אירועים וייצוא</h2>
-        <div class="btn-row" style="margin-top:0;">
-          <select id="logFilterSelect" style="margin-top:0; flex:1;">
-            <option value="all">כל היומן</option>
-            <option value="sos">SOS וחירום</option>
-            <option value="zone">אזורים בטוחים / סוללה</option>
-            <option value="ctrl">שליטה, שמע ופנס</option>
+      <section id="screen-map" class="screen">
+        <div class="card glass">
+          <h2>מפה והיסטוריית מסלול</h2>
+          <select id="historyRangeSelect" style="margin-top:0; margin-bottom:10px;">
+            <option value="3600000">מסלול: שעה אחרונה</option>
+            <option value="21600000" selected>מסלול: 6 שעות אחרונות</option>
+            <option value="86400000">מסלול: 24 שעות אחרונות</option>
           </select>
-          <button id="exportCsvBtn" class="btn btn-slate">ייצוא CSV</button>
+          <div id="map"></div>
+          <div class="btn-row">
+            <a id="gmapsBtn" class="btn btn-teal" href="#" target="_blank">Google Maps</a>
+            <a id="wazeBtn" class="btn btn-slate" href="#" target="_blank">Waze</a>
+          </div>
         </div>
-        <div id="logsList" class="list"></div>
-      </div>
-    </section>
-  </main>
+      </section>
+
+      <section id="screen-zones" class="screen">
+        <div class="card glass">
+          <h2>אזורים בטוחים</h2>
+          <div class="control-box">
+            <div class="control-top">
+              <div>
+                <div class="control-title">מעקב יציאה מאזורים בטוחים</div>
+                <div id="geofenceSummary" class="control-sub">0 אזורים מוגדרים</div>
+              </div>
+              <label class="switch">
+                <input id="watchExitToggle" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <input id="zoneNameInput" type="text" placeholder="שם האזור (למשל: בית, מרפאה, משפחה)" />
+            <input id="radiusInput" type="number" min="20" max="5000" value="150" placeholder="רדיוס במטרים" />
+            <div class="btn-row">
+              <button id="addZoneBtn" class="btn btn-blue">הוסף אזור מהמיקום הנוכחי</button>
+              <button id="requestExitCheckBtn" class="btn btn-purple">בקש בדיקת יציאה</button>
+            </div>
+            <div id="zonesList" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-screen" class="screen">
+        <div class="card glass">
+          <h2>שיתוף מסך ונגישות</h2>
+          <div class="screen-stage">
+            <img id="screenImg" alt="תצוגת מסך מכשיר" />
+            <div id="screenPlaceholder" class="screen-placeholder">
+              לחץ «בקש פריים מסך» (לאחר הפעלת שיתוף מסך חי במכשיר)
+            </div>
+          </div>
+          <div id="frameMeta" class="header-sub" style="margin-top:8px;">-</div>
+          <div class="btn-row">
+            <button id="captureFrameBtn" class="btn btn-purple">בקש פריים מסך</button>
+            <button id="qualityToggleBtn" class="btn btn-slate">איכות: מהיר</button>
+            <button id="stopShareBtn" class="btn btn-red">עצור שיתוף</button>
+          </div>
+          <div class="btn-row">
+            <button id="actBack" class="btn btn-slate">חזור</button>
+            <button id="actHome" class="btn btn-slate">בית</button>
+            <button id="actRecents" class="btn btn-slate">אחרונות</button>
+            <button id="actScrollDown" class="btn btn-slate">גלול מטה</button>
+            <button id="actScrollUp" class="btn btn-slate">גלול מעלה</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-audio" class="screen">
+        <div class="card glass">
+          <h2>שמע, פנס וקול</h2>
+          <div class="control-box">
+            <div class="control-top">
+              <div>
+                <div class="control-title">פנס במכשיר</div>
+                <div id="torchStateLabel" class="control-sub">מצב: כבוי</div>
+              </div>
+              <label class="switch">
+                <input id="torchToggle" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="control-box">
+            <div class="control-top">
+              <div class="control-title">מצב צלצול</div>
+              <div id="ringerLabel" class="control-sub">צליל</div>
+            </div>
+            <div class="seg">
+              <button id="modeSilent" type="button">שקט</button>
+              <button id="modeVibrate" type="button">רטט</button>
+              <button id="modeNormal" type="button">צליל</button>
+            </div>
+          </div>
+
+          <div class="control-box">
+            <div class="control-top">
+              <span class="control-title">עוצמת מדיה</span>
+              <span id="mediaVolLabel" class="control-sub">50%</span>
+            </div>
+            <input id="mediaVolSlider" type="range" min="0" max="100" value="50" />
+            <div class="btn-row">
+              <button id="sendMediaVolBtn" class="btn btn-slate" style="flex:1;">החל מדיה</button>
+            </div>
+
+            <div class="control-top" style="margin-top:12px;">
+              <span class="control-title">עוצמת צלצול</span>
+              <span id="ringVolLabel" class="control-sub">70%</span>
+            </div>
+            <input id="ringVolSlider" type="range" min="0" max="100" value="70" />
+            <div class="btn-row">
+              <button id="sendRingVolBtn" class="btn btn-slate" style="flex:1;">החל צלצול</button>
+            </div>
+          </div>
+
+          <div class="control-box">
+            <div class="control-title">הקראה קולית</div>
+            <input id="ttsInput" type="text" placeholder="הקלד הודעה להקראה בקול..." />
+            <div class="btn-row">
+              <button id="speakBtn" class="btn btn-teal">הקרא בקול</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-sync" class="screen">
+        <div class="card glass">
+          <h2>תדירות שידור</h2>
+          <select id="intervalSelect" style="margin-top:0;">
+            <option value="15">שידור כל 15 שניות</option>
+            <option value="30">שידור כל 30 שניות</option>
+            <option value="60" selected>שידור כל 60 שניות</option>
+            <option value="180">שידור כל 3 דקות</option>
+          </select>
+          <div class="btn-row">
+            <button id="setIntervalBtn" class="btn btn-blue">עדכן תדירות</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-activity" class="screen">
+        <div class="card glass">
+          <h2>אפליקציות אחרונות</h2>
+          <div id="appsList" class="list"></div>
+        </div>
+        <div class="card glass">
+          <h2>יומן אירועים וייצוא</h2>
+          <div class="btn-row" style="margin-top:0;">
+            <select id="logFilterSelect" style="margin-top:0; flex:1;">
+              <option value="all">כל היומן</option>
+              <option value="sos">SOS וחירום</option>
+              <option value="zone">אזורים בטוחים / סוללה</option>
+              <option value="ctrl">שליטה, שמע ופנס</option>
+            </select>
+            <button id="exportCsvBtn" class="btn btn-slate">ייצוא CSV</button>
+          </div>
+          <div id="logsList" class="list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
@@ -555,549 +592,573 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    const DEFAULT_DEVICE_ID = "grandparents";
-    const activeDeviceId = localStorage.getItem("shlita_device_id") || DEFAULT_DEVICE_ID;
-    const savedCode = localStorage.getItem("shlita_code") || "";
-    const devPath = `devices/${activeDeviceId}`;
+    const activeDeviceId = (localStorage.getItem("shlita_device_id") || "").trim();
+    const savedCode = (localStorage.getItem("shlita_code") || "").trim().toUpperCase();
 
-    document.getElementById("currentCodeBadge").textContent = savedCode
-      ? `קוד פעיל: ${savedCode} · מזהה מכשיר: ${activeDeviceId}`
-      : `מזהה מכשיר פעיל: ${activeDeviceId} (ברירת מחדל)`;
-    document.getElementById("activeDeviceInfo").textContent = savedCode
-      ? `מחובר דרך קוד ${savedCode} (${activeDeviceId})`
-      : `מחובר למכשיר: ${activeDeviceId}`;
+    const gateEl = document.getElementById("activationGate");
+    const shellEl = document.getElementById("appShell");
+    const gateErrEl = document.getElementById("gateErrorMsg");
 
-    document.getElementById("applyCodeBtn").addEventListener("click", async () => {
-      const msgEl = document.getElementById("codeStatusMsg");
-      const raw = (document.getElementById("codeInput").value || "").trim().toUpperCase();
-      if (!raw) {
-        msgEl.textContent = "יש להזין קוד הפעלה";
-        return;
+    async function verifyAndSaveCode(rawCode, errTargetEl) {
+      const code = (rawCode || "").trim().toUpperCase();
+      if (!code) {
+        errTargetEl.textContent = "יש להזין קוד הפעלה";
+        return false;
       }
+      errTargetEl.style.color = "#fca5a5";
+      errTargetEl.textContent = "בודק קוד מול המערכת...";
       try {
-        const snap = await get(child(ref(db), `activations/${raw}`));
+        const snap = await get(child(ref(db), `activations/${code}`));
         if (!snap.exists()) {
-          msgEl.textContent = "קוד ההפעלה לא קיים במערכת";
-          return;
+          errTargetEl.textContent = "קוד ההפעלה לא קיים במערכת";
+          return false;
         }
         const info = snap.val() || {};
         if (info.active === false) {
-          msgEl.textContent = "קוד ההפעלה מושבת";
-          return;
+          errTargetEl.textContent = "קוד ההפעלה מושבת";
+          return false;
         }
         if (info.expiresAt && Number(info.expiresAt) > 0 && Date.now() > Number(info.expiresAt)) {
-          msgEl.textContent = "תוקף קוד ההפעלה פג";
-          return;
+          errTargetEl.textContent = "תוקף קוד ההפעלה פג";
+          return false;
         }
-        if (!info.deviceId) {
-          msgEl.textContent = "לקוד זה לא משויך מכשיר";
-          return;
+        const deviceId = String(info.deviceId || "").trim();
+        if (!deviceId) {
+          errTargetEl.textContent = "לקוד זה לא משויך חדר/מכשיר";
+          return false;
         }
-        localStorage.setItem("shlita_device_id", String(info.deviceId));
-        localStorage.setItem("shlita_code", raw);
-        msgEl.style.color = "#86efac";
-        msgEl.textContent = "הקוד אומת! טוען מחדש...";
-        setTimeout(() => location.reload(), 400);
+        localStorage.setItem("shlita_device_id", deviceId);
+        localStorage.setItem("shlita_code", code);
+        errTargetEl.style.color = "#86efac";
+        errTargetEl.textContent = "הקוד אומת! טוען את מרכז הבקרה...";
+        setTimeout(() => location.reload(), 300);
+        return true;
       } catch (e) {
-        msgEl.style.color = "#fca5a5";
-        msgEl.textContent = `שגיאה בבדיקת קוד: ${e.message}`;
+        errTargetEl.textContent = `שגיאה בבדיקת קוד: ${e.message}`;
+        return false;
       }
-    });
-
-    document.getElementById("resetCodeBtn").addEventListener("click", () => {
-      localStorage.removeItem("shlita_device_id");
-      localStorage.removeItem("shlita_code");
-      location.reload();
-    });
-
-    const screenTitles = {
-      overview: "סקירה וחירום",
-      activation: "קוד הפעלה וחיבור",
-      notifications: "התראות ורקע",
-      map: "מפה והיסטוריה",
-      zones: "אזורים בטוחים",
-      screen: "שיתוף מסך",
-      audio: "שמע, פנס וקול",
-      sync: "תדירות שידור",
-      activity: "אפליקציות ויומן"
-    };
-
-    const drawer = document.getElementById("drawer");
-    const backdrop = document.getElementById("drawerBackdrop");
-    const openDrawer = () => { drawer.classList.add("open"); backdrop.classList.add("open"); };
-    const closeDrawer = () => { drawer.classList.remove("open"); backdrop.classList.remove("open"); };
-
-    document.getElementById("menuBtn").addEventListener("click", openDrawer);
-    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
-    backdrop.addEventListener("click", closeDrawer);
-
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-screen");
-        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-        const sec = document.getElementById(`screen-${target}`);
-        if (sec) sec.classList.add("active");
-        document.getElementById("activeScreenTitle").textContent = screenTitles[target] || "SHLITA";
-        closeDrawer();
-        if (target === "map") {
-          setTimeout(() => map.invalidateSize(), 120);
-        }
-      });
-    });
-
-    let latestLat = 31.7683;
-    let latestLng = 35.2137;
-    let latestData = null;
-    let isFirstSnapshot = true;
-    let swReg = null;
-    let currentQuality = "fast";
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js")
-        .then((reg) => { swReg = reg; })
-        .catch(() => {});
     }
 
-    const getLastSeenKey = (k) => Number(localStorage.getItem(`shlita_notif_${activeDeviceId}_${k}`) || 0);
-    const setLastSeenKey = (k, ts) => localStorage.setItem(`shlita_notif_${activeDeviceId}_${k}`, String(ts));
+    document.getElementById("gateSubmitBtn").addEventListener("click", () => {
+      verifyAndSaveCode(document.getElementById("gateCodeInput").value, gateErrEl);
+    });
 
-    const playBeep = () => {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.35);
-      } catch (_e) {}
-    };
+    if (!activeDeviceId || !savedCode) {
+      gateEl.classList.remove("hidden");
+      shellEl.classList.add("locked");
+    } else {
+      gateEl.classList.add("hidden");
+      shellEl.classList.remove("locked");
 
-    const showInPageToast = (title, body) => {
-      const box = document.getElementById("liveToastBanner");
-      document.getElementById("liveToastTitle").textContent = title;
-      document.getElementById("liveToastBody").textContent = body;
-      box.style.display = "block";
-      setTimeout(() => { box.style.display = "none"; }, 12000);
-    };
+      const devPath = `devices/${activeDeviceId}`;
+      document.getElementById("currentCodeBadge").textContent = `קוד פעיל: ${savedCode} · חדר: ${activeDeviceId}`;
+      document.getElementById("activeDeviceInfo").textContent = `מחובר באמצעות קוד ${savedCode} (${activeDeviceId})`;
 
-    const updateNotifBtnText = () => {
-      const btn = document.getElementById("enableNotifBtn");
-      if (!("Notification" in window)) {
-        btn.textContent = "דפדפן ללא התראות";
-        return;
-      }
-      if (Notification.permission === "granted") {
-        btn.textContent = "התראות מאושרות ✓";
-      } else if (Notification.permission === "denied") {
-        btn.textContent = "התראות חסומות";
-      } else {
-        btn.textContent = "הפעל התראות דפדפן";
-      }
-    };
+      document.getElementById("applyCodeBtn").addEventListener("click", () => {
+        verifyAndSaveCode(
+          document.getElementById("codeInput").value,
+          document.getElementById("codeStatusMsg")
+        );
+      });
 
-    const notifyBrowser = async (title, body) => {
-      playBeep();
-      showInPageToast(title, body);
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      document.getElementById("unlinkCodeBtn").addEventListener("click", () => {
+        localStorage.removeItem("shlita_device_id");
+        localStorage.removeItem("shlita_code");
+        location.reload();
+      });
 
-      const options = {
-        body,
-        dir: "rtl",
-        lang: "he",
-        requireInteraction: true,
-        tag: `shlita-${Date.now()}`
+      const screenTitles = {
+        overview: "סקירה וחירום",
+        activation: "קוד הפעלה וחיבור",
+        notifications: "התראות ורקע",
+        map: "מפה והיסטוריה",
+        zones: "אזורים בטוחים",
+        screen: "שיתוף מסך",
+        audio: "שמע, פנס וקול",
+        sync: "תדירות שידור",
+        activity: "אפליקציות ויומן"
       };
 
-      try {
-        const reg = swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready : null);
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, options);
-          return;
-        }
-      } catch (_e) {}
+      const drawer = document.getElementById("drawer");
+      const backdrop = document.getElementById("drawerBackdrop");
+      const openDrawer = () => { drawer.classList.add("open"); backdrop.classList.add("open"); };
+      const closeDrawer = () => { drawer.classList.remove("open"); backdrop.classList.remove("open"); };
 
-      try {
-        new Notification(title, options);
-      } catch (_e) {}
-    };
+      document.getElementById("menuBtn").addEventListener("click", openDrawer);
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
 
-    document.getElementById("enableNotifBtn").addEventListener("click", async () => {
-      if (!("Notification" in window)) return;
-      await Notification.requestPermission();
-      updateNotifBtnText();
-    });
+      let latestLat = 31.7683;
+      let latestLng = 35.2137;
+      let latestData = null;
+      let isFirstSnapshot = true;
+      let swReg = null;
+      let currentQuality = "fast";
 
-    document.getElementById("testNotifBtn").addEventListener("click", async () => {
-      if ("Notification" in window && Notification.permission !== "granted") {
-        await Notification.requestPermission();
-        updateNotifBtnText();
-      }
-      notifyBrowser("בדיקת התראה — SHLITA", "אם אתה רואה ושומע את זה, ההתראות עובדות!");
-    });
-    updateNotifBtnText();
+      const map = L.map("map").setView([latestLat, latestLng], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
 
-    const map = L.map("map").setView([latestLat, latestLng], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
-
-    let marker = null;
-    let zoneCircles = [];
-    let routeLine = null;
-    let hasCentered = false;
-
-    const fmtTime = (ts) => ts ? new Date(ts).toLocaleString("he-IL") : "-";
-
-    const setRingerUi = (mode) => {
-      const m = (mode || "NORMAL").toUpperCase();
-      document.getElementById("modeSilent").classList.toggle("active", m === "SILENT");
-      document.getElementById("modeVibrate").classList.toggle("active", m === "VIBRATE");
-      document.getElementById("modeNormal").classList.toggle("active", m !== "SILENT" && m !== "VIBRATE");
-      document.getElementById("ringerLabel").textContent =
-        m === "SILENT" ? "שקט" : m === "VIBRATE" ? "רטט" : "צליל";
-    };
-
-    const renderLogsAndHistory = (d) => {
-      if (!d) return;
-
-      const filterVal = document.getElementById("logFilterSelect").value;
-      const allLogs = d.logs ? Object.values(d.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
-      const filteredLogs = allLogs.filter((item) => {
-        const t = String(item.text || "");
-        if (filterVal === "sos") return t.includes("SOS") || t.includes("חירום");
-        if (filterVal === "zone") return t.includes("אזור") || t.includes("סוללה");
-        if (filterVal === "ctrl") return t.includes("פנס") || t.includes("ווליום") || t.includes("שמע") || t.includes("הוקראה");
-        return true;
-      }).slice(0, 35);
-
-      document.getElementById("logsList").innerHTML = filteredLogs.length
-        ? filteredLogs.map((x) => `<div class="list-item"><span>${x.text || ""}</span><span class="time-tag">${fmtTime(x.ts)}</span></div>`).join("")
-        : `<div class="list-item"><span>אין אירועים תואמים</span></div>`;
-
-      const rangeMs = Number(document.getElementById("historyRangeSelect").value || 21600000);
-      const cutoff = Date.now() - rangeMs;
-      const histArr = d.history
-        ? Object.values(d.history)
-            .filter((h) => (h.ts || 0) >= cutoff)
-            .sort((a, b) => (a.ts || 0) - (b.ts || 0))
-        : [];
-      const latLngs = histArr
-        .filter((h) => Number(h.lat) !== 0 || Number(h.lng) !== 0)
-        .map((h) => [Number(h.lat), Number(h.lng)]);
-
-      if (routeLine) {
-        map.removeLayer(routeLine);
-        routeLine = null;
-      }
-      if (latLngs.length > 1) {
-        routeLine = L.polyline(latLngs, { color: "#38bdf8", weight: 4, opacity: 0.85 }).addTo(map);
-      }
-    };
-
-    onValue(ref(db, devPath), (snap) => {
-      const d = snap.val();
-      if (!d) return;
-      latestData = d;
-
-      const lat = Number(d.lat || 0);
-      const lng = Number(d.lng || 0);
-      if (lat !== 0 || lng !== 0) {
-        latestLat = lat;
-        latestLng = lng;
-      }
-
-      currentQuality = d.frameQuality === "sharp" ? "sharp" : "fast";
-      document.getElementById("qualityToggleBtn").textContent =
-        currentQuality === "sharp" ? "איכות: חד" : "איכות: מהיר";
-
-      const acc = d.accuracy ? `${Math.round(d.accuracy)}m` : "-";
-      const bat = d.battery != null && d.battery >= 0 ? `${d.battery}%` : "-";
-      const chg = d.charging ? " · נטען" : "";
-      const temp = d.batteryTempC ? ` · ${d.batteryTempC}°C` : "";
-      const net = d.network || "-";
-
-      document.getElementById("batteryVal").textContent = `${bat}${chg}${temp}`;
-      document.getElementById("netAccVal").textContent = `${net} · ${acc}`;
-      document.getElementById("lastSeenVal").textContent = `${d.deviceModel || "Android"} · ${fmtTime(d.lastSeen)}`;
-
-      const sz = d.safeZone || {};
-      const zonesObj = sz.zones || {};
-      const zonesEntries = Object.entries(zonesObj);
-      const distM = typeof d.distanceFromHomeM === "number" && d.distanceFromHomeM >= 0 ? `${d.distanceFromHomeM}m` : "-";
-      document.getElementById("homeStatusVal").textContent =
-        zonesEntries.length ? `${d.outsideHome ? "מחוץ לאזור" : "באזור בטוח"} · ${distM}` : "לא מוגדר";
-      document.getElementById("geofenceSummary").textContent =
-        `${zonesEntries.length} אזורים · ${sz.watchExit ? "מעקב פעיל" : "מעקב מושהה"}`;
-      document.getElementById("watchExitToggle").checked = Boolean(sz.watchExit);
-
-      zoneCircles.forEach((c) => map.removeLayer(c));
-      zoneCircles = [];
-      document.getElementById("zonesList").innerHTML = zonesEntries.length
-        ? zonesEntries.map(([id, z]) => {
-            const c = L.circle([Number(z.lat), Number(z.lng)], {
-              radius: Number(z.radiusMeters || 150),
-              color: "#22c55e",
-              fillColor: "#22c55e",
-              fillOpacity: 0.12
-            }).addTo(map);
-            c.bindPopup(`${z.name || "אזור"} (${z.radiusMeters || 150}m)`);
-            zoneCircles.push(c);
-            return `<div class="list-item">
-              <span><strong>${z.name || "אזור"}</strong> (${z.radiusMeters || 150}m)</span>
-              <button class="mini-del" data-del-zone="${id}">מחק</button>
-            </div>`;
-          }).join("")
-        : `<div class="list-item"><span>לא הוגדרו אזורים בטוחים</span></div>`;
-
-      document.querySelectorAll("[data-del-zone]").forEach((btn) => {
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const zId = btn.getAttribute("data-del-zone");
-          remove(ref(db, `${devPath}/safeZone/zones/${zId}`));
+          const target = btn.getAttribute("data-screen");
+          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+          const sec = document.getElementById(`screen-${target}`);
+          if (sec) sec.classList.add("active");
+          document.getElementById("activeScreenTitle").textContent = screenTitles[target] || "SHLITA";
+          closeDrawer();
+          if (target === "map") {
+            setTimeout(() => map.invalidateSize(), 120);
+          }
         });
       });
 
-      const torchOn = Boolean(d.flashlightOn);
-      document.getElementById("torchToggle").checked = torchOn;
-      document.getElementById("torchStateLabel").textContent = torchOn ? "מצב: דולק" : "מצב: כבוי";
-
-      setRingerUi(d.ringerMode);
-
-      if (typeof d.mediaVolume === "number") {
-        document.getElementById("mediaVolSlider").value = d.mediaVolume;
-        document.getElementById("mediaVolLabel").textContent = `${d.mediaVolume}%`;
-      }
-      if (typeof d.ringVolume === "number") {
-        document.getElementById("ringVolSlider").value = d.ringVolume;
-        document.getElementById("ringVolLabel").textContent = `${d.ringVolume}%`;
-      }
-      if (d.intervalSec) {
-        document.getElementById("intervalSelect").value = String(d.intervalSec);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js")
+          .then((reg) => { swReg = reg; })
+          .catch(() => {});
       }
 
-      const coordText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-      document.getElementById("addressLine").textContent = d.address
-        ? `${d.address} (${coordText})`
-        : `קואורדינטות: ${coordText}`;
+      const getLastSeenKey = (k) => Number(localStorage.getItem(`shlita_notif_${activeDeviceId}_${k}`) || 0);
+      const setLastSeenKey = (k, ts) => localStorage.setItem(`shlita_notif_${activeDeviceId}_${k}`, String(ts));
 
-      const gmapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
-      document.getElementById("gmapsBtn").href = gmapsUrl;
-      document.getElementById("sosGmapsBtn").href = gmapsUrl;
-      document.getElementById("wazeBtn").href = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+      const playBeep = () => {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch (_e) {}
+      };
 
-      const pill = document.getElementById("connPill");
-      const diffSec = d.lastSeen ? (Date.now() - d.lastSeen) / 1000 : 9999;
-      const thresholdSec = Math.max((d.intervalSec || 60) * 3, 180);
-      if (diffSec <= thresholdSec) {
-        pill.textContent = "מחובר";
-        pill.className = "pill online";
-      } else {
-        pill.textContent = "מנותק";
-        pill.className = "pill stale";
-        if (!isFirstSnapshot && d.lastSeen && d.lastSeen > getLastSeenKey("stale")) {
-          setLastSeenKey("stale", d.lastSeen);
-          notifyBrowser("המכשיר לא שידר עדכון זמן רב", `עדכון אחרון: ${fmtTime(d.lastSeen)}`);
+      const showInPageToast = (title, body) => {
+        const box = document.getElementById("liveToastBanner");
+        document.getElementById("liveToastTitle").textContent = title;
+        document.getElementById("liveToastBody").textContent = body;
+        box.style.display = "block";
+        setTimeout(() => { box.style.display = "none"; }, 12000);
+      };
+
+      const updateNotifBtnText = () => {
+        const btn = document.getElementById("enableNotifBtn");
+        if (!("Notification" in window)) {
+          btn.textContent = "דפדפן ללא התראות";
+          return;
         }
-      }
-
-      const isSos = d.sos === true;
-      const sosTs = Number(d.sosTime || 0);
-      const cancelTs = Number(d.sosCancelledAt || 0);
-
-      if (isFirstSnapshot) {
-        if (cancelTs > 0 && getLastSeenKey("cancel") === 0) setLastSeenKey("cancel", cancelTs);
-        if (sosTs > 0 && getLastSeenKey("sos") === 0) setLastSeenKey("sos", sosTs);
-      }
-
-      if (isSos && sosTs > getLastSeenKey("sos")) {
-        setLastSeenKey("sos", sosTs);
-        notifyBrowser("קריאת SOS פעילה!", d.address || coordText);
-      } else if (!isSos && cancelTs > getLastSeenKey("cancel")) {
-        setLastSeenKey("cancel", cancelTs);
-        notifyBrowser("התראת SOS בוטלה", "התראת החירום בוטלה מהמכשיר");
-      }
-
-      const sosBanner = document.getElementById("sosBanner");
-      if (isSos) {
-        sosBanner.classList.add("active");
-        document.getElementById("sosDetails").textContent =
-          `נלחץ ב: ${fmtTime(d.sosTime)} | ${d.address || coordText}`;
-      } else {
-        sosBanner.classList.remove("active");
-      }
-
-      const lowBat = d.alerts && d.alerts.lowBattery;
-      if (lowBat && Number(lowBat.ts || 0) > getLastSeenKey("lowBat")) {
-        setLastSeenKey("lowBat", Number(lowBat.ts));
-        if (!isFirstSnapshot) {
-          notifyBrowser("סוללה נמוכה במכשיר", `נותרו ${lowBat.battery}% סוללה`);
-        }
-      }
-
-      const leftHome = d.alerts && d.alerts.leftHome;
-      if (leftHome && Number(leftHome.ts || 0) > getLastSeenKey("leftHome")) {
-        setLastSeenKey("leftHome", Number(leftHome.ts));
-        if (!isFirstSnapshot) {
-          notifyBrowser("יציאה מאזור בטוח", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
-        }
-      }
-
-      isFirstSnapshot = false;
-
-      const imgEl = document.getElementById("screenImg");
-      const phEl = document.getElementById("screenPlaceholder");
-      const metaEl = document.getElementById("frameMeta");
-      if (d.screenFrame && d.screenFrame.base64) {
-        imgEl.src = `data:image/jpeg;base64,${d.screenFrame.base64}`;
-        imgEl.style.display = "block";
-        phEl.style.display = "none";
-        metaEl.textContent = `פריים אחרון: ${fmtTime(d.screenFrame.ts)} (${d.screenFrame.width || ""}x${d.screenFrame.height || ""})`;
-      } else {
-        imgEl.style.display = "none";
-        phEl.style.display = "block";
-        metaEl.textContent = "אין פריים מסך שמור כרגע";
-      }
-
-      if (lat !== 0 || lng !== 0) {
-        if (!marker) {
-          marker = L.marker([lat, lng]).addTo(map);
+        if (Notification.permission === "granted") {
+          btn.textContent = "התראות מאושרות ✓";
+        } else if (Notification.permission === "denied") {
+          btn.textContent = "התראות חסומות";
         } else {
-          marker.setLatLng([lat, lng]);
+          btn.textContent = "הפעל התראות דפדפן";
         }
-        if (!hasCentered) {
-          map.setView([lat, lng], 16);
-          hasCentered = true;
-        }
-      }
+      };
 
-      const appsEl = document.getElementById("appsList");
-      if (!d.usagePermissionGranted) {
-        appsEl.innerHTML = `<div class="list-item"><span>לא אושרה הרשאת «גישה לנתוני שימוש» במכשיר</span></div>`;
-      } else {
-        const appsArr = Array.isArray(d.recentApps) ? d.recentApps : Object.values(d.recentApps || {});
-        appsEl.innerHTML = appsArr.length
-          ? appsArr.map((a) => `<div class="list-item"><span>${a.name || a.packageName || "-"}</span><span class="time-tag">${a.lastUsedText || ""}</span></div>`).join("")
-          : `<div class="list-item"><span>אין אפליקציות פעילות ב-30 הדקות האחרונות</span></div>`;
-      }
+      const notifyBrowser = async (title, body) => {
+        playBeep();
+        showInPageToast(title, body);
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
 
-      renderLogsAndHistory(d);
-    });
+        const options = {
+          body,
+          dir: "rtl",
+          lang: "he",
+          requireInteraction: true,
+          tag: `shlita-${Date.now()}`
+        };
 
-    const sendCmd = (subPath, val) => set(ref(db, `${devPath}/commands/${subPath}`), val);
+        try {
+          const reg = swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready : null);
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, options);
+            return;
+          }
+        } catch (_e) {}
 
-    document.getElementById("logFilterSelect").addEventListener("change", () => renderLogsAndHistory(latestData));
-    document.getElementById("historyRangeSelect").addEventListener("change", () => renderLogsAndHistory(latestData));
+        try {
+          new Notification(title, options);
+        } catch (_e) {}
+      };
 
-    document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const logsArr = latestData && latestData.logs
-        ? Object.values(latestData.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0))
-        : [];
-      const rows = [["Time", "Event"]];
-      logsArr.forEach((x) => rows.push([fmtTime(x.ts), `"${String(x.text || "").replace(/"/g, '""')}"`]));
-      const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `shlita-logs-${Date.now()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("addZoneBtn").addEventListener("click", () => {
-      const nameInp = document.getElementById("zoneNameInput");
-      const zoneName = (nameInp.value || "").trim() || "אזור בטוח";
-      const radiusMeters = Math.max(20, Number(document.getElementById("radiusInput").value) || 150);
-      push(ref(db, `${devPath}/safeZone/zones`), {
-        name: zoneName,
-        lat: latestLat,
-        lng: latestLng,
-        radiusMeters
+      document.getElementById("enableNotifBtn").addEventListener("click", async () => {
+        if (!("Notification" in window)) return;
+        await Notification.requestPermission();
+        updateNotifBtnText();
       });
-      nameInp.value = "";
-    });
 
-    document.getElementById("watchExitToggle").addEventListener("change", (e) => {
-      update(ref(db, `${devPath}/safeZone`), { watchExit: e.target.checked });
-    });
+      document.getElementById("testNotifBtn").addEventListener("click", async () => {
+        if ("Notification" in window && Notification.permission !== "granted") {
+          await Notification.requestPermission();
+          updateNotifBtnText();
+        }
+        notifyBrowser("בדיקת התראה — SHLITA", "אם אתה רואה ושומע את זה, ההתראות עובדות!");
+      });
+      updateNotifBtnText();
 
-    document.getElementById("requestExitCheckBtn").addEventListener("click", () => {
-      sendCmd("refreshNow", true);
-      notifyBrowser("בקשת בדיקת יציאה נשלחה", "מתבצע רענון מיקום ובדיקת אזורים בטוחים...");
-    });
+      let marker = null;
+      let zoneCircles = [];
+      let routeLine = null;
+      let hasCentered = false;
 
-    document.getElementById("qualityToggleBtn").addEventListener("click", () => {
-      const nextQ = currentQuality === "fast" ? "sharp" : "fast";
-      sendCmd("frameQuality", nextQ);
-    });
+      const fmtTime = (ts) => ts ? new Date(ts).toLocaleString("he-IL") : "-";
 
-    document.getElementById("captureFrameBtn").addEventListener("click", () => sendCmd("captureFrame", true));
-    document.getElementById("sosSnapBtn").addEventListener("click", () => sendCmd("captureFrame", true));
-    document.getElementById("stopShareBtn").addEventListener("click", () => sendCmd("stopScreenShare", true));
+      const setRingerUi = (mode) => {
+        const m = (mode || "NORMAL").toUpperCase();
+        document.getElementById("modeSilent").classList.toggle("active", m === "SILENT");
+        document.getElementById("modeVibrate").classList.toggle("active", m === "VIBRATE");
+        document.getElementById("modeNormal").classList.toggle("active", m !== "SILENT" && m !== "VIBRATE");
+        document.getElementById("ringerLabel").textContent =
+          m === "SILENT" ? "שקט" : m === "VIBRATE" ? "רטט" : "צליל";
+      };
 
-    document.getElementById("actBack").addEventListener("click", () => sendCmd("screenAction", "back"));
-    document.getElementById("actHome").addEventListener("click", () => sendCmd("screenAction", "home"));
-    document.getElementById("actRecents").addEventListener("click", () => sendCmd("screenAction", "recents"));
-    document.getElementById("actScrollDown").addEventListener("click", () => sendCmd("screenAction", "scroll_down"));
-    document.getElementById("actScrollUp").addEventListener("click", () => sendCmd("screenAction", "scroll_up"));
+      const renderLogsAndHistory = (d) => {
+        if (!d) return;
 
-    document.getElementById("refreshBtn").addEventListener("click", () => sendCmd("refreshNow", true));
-    document.getElementById("ringBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
-    document.getElementById("sosRingBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
-    document.getElementById("clearSosBtn").addEventListener("click", () => set(ref(db, `${devPath}/sos`), false));
+        const filterVal = document.getElementById("logFilterSelect").value;
+        const allLogs = d.logs ? Object.values(d.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+        const filteredLogs = allLogs.filter((item) => {
+          const t = String(item.text || "");
+          if (filterVal === "sos") return t.includes("SOS") || t.includes("חירום");
+          if (filterVal === "zone") return t.includes("אזור") || t.includes("סוללה");
+          if (filterVal === "ctrl") return t.includes("פנס") || t.includes("ווליום") || t.includes("שמע") || t.includes("הוקראה");
+          return true;
+        }).slice(0, 35);
 
-    document.getElementById("torchToggle").addEventListener("change", (e) => {
-      const checked = e.target.checked;
-      document.getElementById("torchStateLabel").textContent = checked ? "מצב: דולק" : "מצב: כבוי";
-      sendCmd("flashlight", checked);
-    });
+        document.getElementById("logsList").innerHTML = filteredLogs.length
+          ? filteredLogs.map((x) => `<div class="list-item"><span>${x.text || ""}</span><span class="time-tag">${fmtTime(x.ts)}</span></div>`).join("")
+          : `<div class="list-item"><span>אין אירועים תואמים</span></div>`;
 
-    document.getElementById("modeSilent").addEventListener("click", () => {
-      setRingerUi("SILENT");
-      sendCmd("ringerMode", "SILENT");
-    });
-    document.getElementById("modeVibrate").addEventListener("click", () => {
-      setRingerUi("VIBRATE");
-      sendCmd("ringerMode", "VIBRATE");
-    });
-    document.getElementById("modeNormal").addEventListener("click", () => {
-      setRingerUi("NORMAL");
-      sendCmd("ringerMode", "NORMAL");
-    });
+        const rangeMs = Number(document.getElementById("historyRangeSelect").value || 21600000);
+        const cutoff = Date.now() - rangeMs;
+        const histArr = d.history
+          ? Object.values(d.history)
+              .filter((h) => (h.ts || 0) >= cutoff)
+              .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+          : [];
+        const latLngs = histArr
+          .filter((h) => Number(h.lat) !== 0 || Number(h.lng) !== 0)
+          .map((h) => [Number(h.lat), Number(h.lng)]);
 
-    const mediaSlider = document.getElementById("mediaVolSlider");
-    mediaSlider.addEventListener("input", () => {
-      document.getElementById("mediaVolLabel").textContent = `${mediaSlider.value}%`;
-    });
-    document.getElementById("sendMediaVolBtn").addEventListener("click", () => {
-      sendCmd("mediaVolume", Number(mediaSlider.value));
-    });
+        if (routeLine) {
+          map.removeLayer(routeLine);
+          routeLine = null;
+        }
+        if (latLngs.length > 1) {
+          routeLine = L.polyline(latLngs, { color: "#38bdf8", weight: 4, opacity: 0.85 }).addTo(map);
+        }
+      };
 
-    const ringSlider = document.getElementById("ringVolSlider");
-    ringSlider.addEventListener("input", () => {
-      document.getElementById("ringVolLabel").textContent = `${ringSlider.value}%`;
-    });
-    document.getElementById("sendRingVolBtn").addEventListener("click", () => {
-      sendCmd("ringVolume", Number(ringSlider.value));
-    });
+      onValue(ref(db, devPath), (snap) => {
+        const d = snap.val();
+        if (!d) {
+          document.getElementById("addressLine").textContent = "ממתין לשידור מהמכשיר המנוטר...";
+          return;
+        }
+        latestData = d;
 
-    document.getElementById("speakBtn").addEventListener("click", () => {
-      const inp = document.getElementById("ttsInput");
-      const txt = inp.value.trim();
-      if (!txt) return;
-      sendCmd("speakText", txt);
-      inp.value = "";
-    });
+        const lat = Number(d.lat || 0);
+        const lng = Number(d.lng || 0);
+        if (lat !== 0 || lng !== 0) {
+          latestLat = lat;
+          latestLng = lng;
+        }
 
-    document.getElementById("setIntervalBtn").addEventListener("click", () => {
-      const sec = Number(document.getElementById("intervalSelect").value);
-      sendCmd("intervalSec", sec);
-    });
+        currentQuality = d.frameQuality === "sharp" ? "sharp" : "fast";
+        document.getElementById("qualityToggleBtn").textContent =
+          currentQuality === "sharp" ? "איכות: חד" : "איכות: מהיר";
+
+        const acc = d.accuracy ? `${Math.round(d.accuracy)}m` : "-";
+        const bat = d.battery != null && d.battery >= 0 ? `${d.battery}%` : "-";
+        const chg = d.charging ? " · נטען" : "";
+        const temp = d.batteryTempC ? ` · ${d.batteryTempC}°C` : "";
+        const net = d.network || "-";
+
+        document.getElementById("batteryVal").textContent = `${bat}${chg}${temp}`;
+        document.getElementById("netAccVal").textContent = `${net} · ${acc}`;
+        document.getElementById("lastSeenVal").textContent = `${d.deviceModel || "Android"} · ${fmtTime(d.lastSeen)}`;
+
+        const sz = d.safeZone || {};
+        const zonesObj = sz.zones || {};
+        const zonesEntries = Object.entries(zonesObj);
+        const distM = typeof d.distanceFromHomeM === "number" && d.distanceFromHomeM >= 0 ? `${d.distanceFromHomeM}m` : "-";
+        document.getElementById("homeStatusVal").textContent =
+          zonesEntries.length ? `${d.outsideHome ? "מחוץ לאזור" : "באזור בטוח"} · ${distM}` : "לא מוגדר";
+        document.getElementById("geofenceSummary").textContent =
+          `${zonesEntries.length} אזורים · ${sz.watchExit ? "מעקב פעיל" : "מעקב מושהה"}`;
+        document.getElementById("watchExitToggle").checked = Boolean(sz.watchExit);
+
+        zoneCircles.forEach((c) => map.removeLayer(c));
+        zoneCircles = [];
+        document.getElementById("zonesList").innerHTML = zonesEntries.length
+          ? zonesEntries.map(([id, z]) => {
+              const c = L.circle([Number(z.lat), Number(z.lng)], {
+                radius: Number(z.radiusMeters || 150),
+                color: "#22c55e",
+                fillColor: "#22c55e",
+                fillOpacity: 0.12
+              }).addTo(map);
+              c.bindPopup(`${z.name || "אזור"} (${z.radiusMeters || 150}m)`);
+              zoneCircles.push(c);
+              return `<div class="list-item">
+                <span><strong>${z.name || "אזור"}</strong> (${z.radiusMeters || 150}m)</span>
+                <button class="mini-del" data-del-zone="${id}">מחק</button>
+              </div>`;
+            }).join("")
+          : `<div class="list-item"><span>לא הוגדרו אזורים בטוחים</span></div>`;
+
+        document.querySelectorAll("[data-del-zone]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const zId = btn.getAttribute("data-del-zone");
+            remove(ref(db, `${devPath}/safeZone/zones/${zId}`));
+          });
+        });
+
+        const torchOn = Boolean(d.flashlightOn);
+        document.getElementById("torchToggle").checked = torchOn;
+        document.getElementById("torchStateLabel").textContent = torchOn ? "מצב: דולק" : "מצב: כבוי";
+
+        setRingerUi(d.ringerMode);
+
+        if (typeof d.mediaVolume === "number") {
+          document.getElementById("mediaVolSlider").value = d.mediaVolume;
+          document.getElementById("mediaVolLabel").textContent = `${d.mediaVolume}%`;
+        }
+        if (typeof d.ringVolume === "number") {
+          document.getElementById("ringVolSlider").value = d.ringVolume;
+          document.getElementById("ringVolLabel").textContent = `${d.ringVolume}%`;
+        }
+        if (d.intervalSec) {
+          document.getElementById("intervalSelect").value = String(d.intervalSec);
+        }
+
+        const coordText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        document.getElementById("addressLine").textContent = d.address
+          ? `${d.address} (${coordText})`
+          : `קואורדינטות: ${coordText}`;
+
+        const gmapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+        document.getElementById("gmapsBtn").href = gmapsUrl;
+        document.getElementById("sosGmapsBtn").href = gmapsUrl;
+        document.getElementById("wazeBtn").href = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+
+        const pill = document.getElementById("connPill");
+        const diffSec = d.lastSeen ? (Date.now() - d.lastSeen) / 1000 : 9999;
+        const thresholdSec = Math.max((d.intervalSec || 60) * 3, 180);
+        if (diffSec <= thresholdSec) {
+          pill.textContent = "מחובר";
+          pill.className = "pill online";
+        } else {
+          pill.textContent = "מנותק";
+          pill.className = "pill stale";
+          if (!isFirstSnapshot && d.lastSeen && d.lastSeen > getLastSeenKey("stale")) {
+            setLastSeenKey("stale", d.lastSeen);
+            notifyBrowser("המכשיר לא שידר עדכון זמן רב", `עדכון אחרון: ${fmtTime(d.lastSeen)}`);
+          }
+        }
+
+        const isSos = d.sos === true;
+        const sosTs = Number(d.sosTime || 0);
+        const cancelTs = Number(d.sosCancelledAt || 0);
+
+        if (isFirstSnapshot) {
+          if (cancelTs > 0 && getLastSeenKey("cancel") === 0) setLastSeenKey("cancel", cancelTs);
+          if (sosTs > 0 && getLastSeenKey("sos") === 0) setLastSeenKey("sos", sosTs);
+        }
+
+        if (isSos && sosTs > getLastSeenKey("sos")) {
+          setLastSeenKey("sos", sosTs);
+          notifyBrowser("קריאת SOS פעילה!", d.address || coordText);
+        } else if (!isSos && cancelTs > getLastSeenKey("cancel")) {
+          setLastSeenKey("cancel", cancelTs);
+          notifyBrowser("התראת SOS בוטלה", "התראת החירום בוטלה מהמכשיר");
+        }
+
+        const sosBanner = document.getElementById("sosBanner");
+        if (isSos) {
+          sosBanner.classList.add("active");
+          document.getElementById("sosDetails").textContent =
+            `נלחץ ב: ${fmtTime(d.sosTime)} | ${d.address || coordText}`;
+        } else {
+          sosBanner.classList.remove("active");
+        }
+
+        const lowBat = d.alerts && d.alerts.lowBattery;
+        if (lowBat && Number(lowBat.ts || 0) > getLastSeenKey("lowBat")) {
+          setLastSeenKey("lowBat", Number(lowBat.ts));
+          if (!isFirstSnapshot) {
+            notifyBrowser("סוללה נמוכה במכשיר", `נותרו ${lowBat.battery}% סוללה`);
+          }
+        }
+
+        const leftHome = d.alerts && d.alerts.leftHome;
+        if (leftHome && Number(leftHome.ts || 0) > getLastSeenKey("leftHome")) {
+          setLastSeenKey("leftHome", Number(leftHome.ts));
+          if (!isFirstSnapshot) {
+            notifyBrowser("יציאה מאזור בטוח", `מרחק ${leftHome.distanceM}m · ${leftHome.address || coordText}`);
+          }
+        }
+
+        isFirstSnapshot = false;
+
+        const imgEl = document.getElementById("screenImg");
+        const phEl = document.getElementById("screenPlaceholder");
+        const metaEl = document.getElementById("frameMeta");
+        if (d.screenFrame && d.screenFrame.base64) {
+          imgEl.src = `data:image/jpeg;base64,${d.screenFrame.base64}`;
+          imgEl.style.display = "block";
+          phEl.style.display = "none";
+          metaEl.textContent = `פריים אחרון: ${fmtTime(d.screenFrame.ts)} (${d.screenFrame.width || ""}x${d.screenFrame.height || ""})`;
+        } else {
+          imgEl.style.display = "none";
+          phEl.style.display = "block";
+          metaEl.textContent = "אין פריים מסך שמור כרגע";
+        }
+
+        if (lat !== 0 || lng !== 0) {
+          if (!marker) {
+            marker = L.marker([lat, lng]).addTo(map);
+          } else {
+            marker.setLatLng([lat, lng]);
+          }
+          if (!hasCentered) {
+            map.setView([lat, lng], 16);
+            hasCentered = true;
+          }
+        }
+
+        const appsEl = document.getElementById("appsList");
+        if (!d.usagePermissionGranted) {
+          appsEl.innerHTML = `<div class="list-item"><span>לא אושרה הרשאת «גישה לנתוני שימוש» במכשיר</span></div>`;
+        } else {
+          const appsArr = Array.isArray(d.recentApps) ? d.recentApps : Object.values(d.recentApps || {});
+          appsEl.innerHTML = appsArr.length
+            ? appsArr.map((a) => `<div class="list-item"><span>${a.name || a.packageName || "-"}</span><span class="time-tag">${a.lastUsedText || ""}</span></div>`).join("")
+            : `<div class="list-item"><span>אין אפליקציות פעילות ב-30 הדקות האחרונות</span></div>`;
+        }
+
+        renderLogsAndHistory(d);
+      });
+
+      const sendCmd = (subPath, val) => set(ref(db, `${devPath}/commands/${subPath}`), val);
+
+      document.getElementById("logFilterSelect").addEventListener("change", () => renderLogsAndHistory(latestData));
+      document.getElementById("historyRangeSelect").addEventListener("change", () => renderLogsAndHistory(latestData));
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const logsArr = latestData && latestData.logs
+          ? Object.values(latestData.logs).sort((a, b) => (b.ts || 0) - (a.ts || 0))
+          : [];
+        const rows = [["Time", "Event"]];
+        logsArr.forEach((x) => rows.push([fmtTime(x.ts), `"${String(x.text || "").replace(/"/g, '""')}"`]));
+        const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `shlita-logs-${Date.now()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("addZoneBtn").addEventListener("click", () => {
+        const nameInp = document.getElementById("zoneNameInput");
+        const zoneName = (nameInp.value || "").trim() || "אזור בטוח";
+        const radiusMeters = Math.max(20, Number(document.getElementById("radiusInput").value) || 150);
+        push(ref(db, `${devPath}/safeZone/zones`), {
+          name: zoneName,
+          lat: latestLat,
+          lng: latestLng,
+          radiusMeters
+        });
+        nameInp.value = "";
+      });
+
+      document.getElementById("watchExitToggle").addEventListener("change", (e) => {
+        update(ref(db, `${devPath}/safeZone`), { watchExit: e.target.checked });
+      });
+
+      document.getElementById("requestExitCheckBtn").addEventListener("click", () => {
+        sendCmd("refreshNow", true);
+        notifyBrowser("בקשת בדיקת יציאה נשלחה", "מתבצע רענון מיקום ובדיקת אזורים בטוחים...");
+      });
+
+      document.getElementById("qualityToggleBtn").addEventListener("click", () => {
+        const nextQ = currentQuality === "fast" ? "sharp" : "fast";
+        sendCmd("frameQuality", nextQ);
+      });
+
+      document.getElementById("captureFrameBtn").addEventListener("click", () => sendCmd("captureFrame", true));
+      document.getElementById("sosSnapBtn").addEventListener("click", () => sendCmd("captureFrame", true));
+      document.getElementById("stopShareBtn").addEventListener("click", () => sendCmd("stopScreenShare", true));
+
+      document.getElementById("actBack").addEventListener("click", () => sendCmd("screenAction", "back"));
+      document.getElementById("actHome").addEventListener("click", () => sendCmd("screenAction", "home"));
+      document.getElementById("actRecents").addEventListener("click", () => sendCmd("screenAction", "recents"));
+      document.getElementById("actScrollDown").addEventListener("click", () => sendCmd("screenAction", "scroll_down"));
+      document.getElementById("actScrollUp").addEventListener("click", () => sendCmd("screenAction", "scroll_up"));
+
+      document.getElementById("refreshBtn").addEventListener("click", () => sendCmd("refreshNow", true));
+      document.getElementById("ringBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
+      document.getElementById("sosRingBtn").addEventListener("click", () => sendCmd("ringAlarm", true));
+      document.getElementById("clearSosBtn").addEventListener("click", () => set(ref(db, `${devPath}/sos`), false));
+
+      document.getElementById("torchToggle").addEventListener("change", (e) => {
+        const checked = e.target.checked;
+        document.getElementById("torchStateLabel").textContent = checked ? "מצב: דולק" : "מצב: כבוי";
+        sendCmd("flashlight", checked);
+      });
+
+      document.getElementById("modeSilent").addEventListener("click", () => {
+        setRingerUi("SILENT");
+        sendCmd("ringerMode", "SILENT");
+      });
+      document.getElementById("modeVibrate").addEventListener("click", () => {
+        setRingerUi("VIBRATE");
+        sendCmd("ringerMode", "VIBRATE");
+      });
+      document.getElementById("modeNormal").addEventListener("click", () => {
+        setRingerUi("NORMAL");
+        sendCmd("ringerMode", "NORMAL");
+      });
+
+      const mediaSlider = document.getElementById("mediaVolSlider");
+      mediaSlider.addEventListener("input", () => {
+        document.getElementById("mediaVolLabel").textContent = `${mediaSlider.value}%`;
+      });
+      document.getElementById("sendMediaVolBtn").addEventListener("click", () => {
+        sendCmd("mediaVolume", Number(mediaSlider.value));
+      });
+
+      const ringSlider = document.getElementById("ringVolSlider");
+      ringSlider.addEventListener("input", () => {
+        document.getElementById("ringVolLabel").textContent = `${ringSlider.value}%`;
+      });
+      document.getElementById("sendRingVolBtn").addEventListener("click", () => {
+        sendCmd("ringVolume", Number(ringSlider.value));
+      });
+
+      document.getElementById("speakBtn").addEventListener("click", () => {
+        const inp = document.getElementById("ttsInput");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        sendCmd("speakText", txt);
+        inp.value = "";
+      });
+
+      document.getElementById("setIntervalBtn").addEventListener("click", () => {
+        const sec = Number(document.getElementById("intervalSelect").value);
+        sendCmd("intervalSec", sec);
+      });
+    }
   </script>
 </body>
 </html>
